@@ -831,11 +831,7 @@ body.modal-open {
   width: 100%;
   height: 100%;
   display: block;
-  cursor: grab;
-}
-
-.wheel-canvas:active {
-  cursor: grabbing;
+  cursor: default;
 }
 
 /* Tactile Center Spin Hub Button */
@@ -915,11 +911,7 @@ body.modal-open {
   width: 100%;
   height: 205px;
   display: block;
-  cursor: grab;
-}
-
-.drum-canvas:active {
-  cursor: grabbing;
+  cursor: default;
 }
 
 /* Spin CTA */

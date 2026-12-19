@@ -96,6 +96,7 @@ export class DrumReelRenderer {
     let velocityPxPerMs = 0;
 
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
       if (this.isSpinning || this.options.length === 0) return;
       dragging = true;
       pointerId = e.pointerId;
