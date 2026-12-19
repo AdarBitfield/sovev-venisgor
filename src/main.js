@@ -45,6 +45,8 @@ const el = {
   wheelStage: document.getElementById('wheel-stage'),
   wheelCanvas: document.getElementById('wheel-canvas'),
   wheelPointer: document.getElementById('wheel-pointer'),
+  btnWheelHub: document.getElementById('btn-wheel-hub'),
+  btnWheelHubLabel: document.getElementById('btn-wheel-hub-label'),
   drumStage: document.getElementById('drum-stage'),
   drumCanvas: document.getElementById('drum-canvas'),
   drumPointer: document.getElementById('drum-pointer'),
@@ -123,6 +125,7 @@ const el = {
   lblInstallGuideTitle: document.getElementById('lbl-install-guide-title'),
   lblInstallIos: document.getElementById('lbl-install-ios'),
   lblInstallAndroid: document.getElementById('lbl-install-android'),
+  settingsSignature: document.getElementById('settings-signature'),
   btnSettingsClose: document.getElementById('btn-settings-close'),
   btnSettingsDone: document.getElementById('btn-settings-done'),
   fontOptionsGrid: document.getElementById('font-options-grid'),
@@ -380,6 +383,7 @@ function renderLanguageAndAppearance() {
   el.lblInstallGuideTitle.textContent = dict.installGuideTitle;
   el.lblInstallIos.innerHTML = dict.installGuideIos;
   el.lblInstallAndroid.innerHTML = dict.installGuideAndroid;
+  el.settingsSignature.innerHTML = dict.settingsSignatureHtml;
   el.btnSettingsDone.textContent = dict.done;
 
   el.saveWheelHeading.textContent = dict.saveModalTitle;
@@ -538,10 +542,17 @@ function renderStageAndSpinButton() {
 
   el.spinHint.classList.remove('warning');
 
+  // Sync center tactile hub button with main Spin button state
+  el.btnWheelHub.classList.toggle('hidden', wheelOptions.length === 0 && activeSession.picks.length === 0);
+  el.btnWheelHub.setAttribute('aria-label', dict.hubSpin);
+
   if (isSpinning) {
     el.btnSpin.disabled = true;
     el.btnSpin.classList.remove('spin-btn-finish');
     el.btnSpinLabel.textContent = useDrum ? dict.spinningDrum : dict.spinningWheel;
+    el.btnWheelHub.disabled = true;
+    el.btnWheelHub.classList.remove('is-finish');
+    el.btnWheelHubLabel.textContent = dict.hubSpinning;
     el.spinHint.textContent = '';
     return;
   }
@@ -557,22 +568,34 @@ function renderStageAndSpinButton() {
       el.btnSpin.disabled = true;
       el.btnSpin.classList.remove('spin-btn-finish');
       el.btnSpinLabel.textContent = dict.spinBtn;
+      el.btnWheelHub.disabled = true;
+      el.btnWheelHub.classList.remove('is-finish');
+      el.btnWheelHubLabel.textContent = dict.hubSpin;
       el.spinHint.textContent = dict.needTwoOptions;
       el.spinHint.classList.add('warning');
     } else if (wheelOptions.length === 0 && activeSession.picks.length > 0) {
       el.btnSpin.disabled = false;
       el.btnSpin.classList.add('spin-btn-finish');
       el.btnSpinLabel.textContent = dict.spinNewSession;
+      el.btnWheelHub.disabled = false;
+      el.btnWheelHub.classList.add('is-finish');
+      el.btnWheelHubLabel.textContent = dict.hubRestart;
       el.spinHint.textContent = dict.sessionDoneHint;
     } else if (wheelOptions.length === 1 && activeSession.picks.length > 0) {
       el.btnSpin.disabled = false;
       el.btnSpin.classList.add('spin-btn-finish');
       el.btnSpinLabel.textContent = dict.spinFinish(nextStepLabel);
+      el.btnWheelHub.disabled = false;
+      el.btnWheelHub.classList.add('is-finish');
+      el.btnWheelHubLabel.textContent = dict.hubFinish;
       el.spinHint.textContent = dict.lastRemainingHint(wheelOptions[0].text);
     } else if (wheelOptions.length < 2) {
       el.btnSpin.disabled = true;
       el.btnSpin.classList.remove('spin-btn-finish');
       el.btnSpinLabel.textContent = dict.spinBtn;
+      el.btnWheelHub.disabled = true;
+      el.btnWheelHub.classList.remove('is-finish');
+      el.btnWheelHubLabel.textContent = dict.hubSpin;
       el.spinHint.textContent = dict.needTwoOptions;
       el.spinHint.classList.add('warning');
     } else {
@@ -582,20 +605,27 @@ function renderStageAndSpinButton() {
         activeSession.picks.length === 0 && labelStyle === 'numbers'
           ? dict.spinBtn
           : dict.spinFor(nextStepLabel);
+      el.btnWheelHub.disabled = false;
+      el.btnWheelHub.classList.remove('is-finish');
+      el.btnWheelHubLabel.textContent = dict.hubSpin;
       el.spinHint.textContent = dict.remainingOfTotal(totalRemainingPicks, totalPlannedPicks);
     }
     return;
   }
 
   el.btnSpin.classList.remove('spin-btn-finish');
+  el.btnWheelHub.classList.remove('is-finish');
+  el.btnWheelHubLabel.textContent = dict.hubSpin;
   if (wheelOptions.length < 2) {
     el.btnSpin.disabled = true;
     el.btnSpinLabel.textContent = dict.spinBtn;
+    el.btnWheelHub.disabled = true;
     el.spinHint.textContent = dict.needTwoOptions;
     el.spinHint.classList.add('warning');
   } else {
     el.btnSpin.disabled = false;
     el.btnSpinLabel.textContent = dict.spinBtn;
+    el.btnWheelHub.disabled = false;
     el.spinHint.textContent = '';
   }
 }
@@ -1411,6 +1441,7 @@ function closeHistoryDrawer() {
 store.subscribe(render);
 
 el.btnSpin.addEventListener('click', () => handleSpinAction());
+el.btnWheelHub.addEventListener('click', () => handleSpinAction());
 wheel.attachSwipeGesture((gesture) => handleSpinAction(gesture));
 drum.attachSwipeGesture((gesture) => handleSpinAction(gesture));
 

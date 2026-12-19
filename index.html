@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./src/styles.css?v=15" />
+  <link rel="stylesheet" href="./src/styles.css?v=16" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -155,6 +155,9 @@
             </svg>
           </div>
           <canvas id="wheel-canvas" class="wheel-canvas"></canvas>
+          <button id="btn-wheel-hub" class="wheel-hub-btn" type="button" aria-label="סובב">
+            <span id="btn-wheel-hub-label">סובב</span>
+          </button>
         </div>
 
         <!-- 3D Cylindrical Drum Stage (>= 25 active options) -->
@@ -344,6 +347,8 @@
             <p id="lbl-install-android"></p>
           </div>
         </details>
+
+        <p id="settings-signature" class="settings-signature">נבנה ע"י <span dir="ltr">AdarBitfield</span> • v1.0</p>
       </div>
 
       <div class="settings-modal-footer">
@@ -432,6 +437,6 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=15"></script>
+  <script type="module" src="./src/main.js?v=16"></script>
 </body>
 </html>

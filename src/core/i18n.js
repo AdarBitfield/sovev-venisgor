@@ -56,6 +56,10 @@ export const TRANSLATIONS = {
 
     // Spin Controls
     spinBtn: 'סובב! 🎲',
+    hubSpin: 'סובב',
+    hubSpinning: '•••',
+    hubFinish: '✨',
+    hubRestart: '🔄',
     spinFor: (label) => `סובב ל-${label} 🎲`,
     spinFinish: (label) => `השלם: ${label} ✨`,
     spinNewSession: 'התחל סבב חדש 🔄',
@@ -130,6 +134,7 @@ export const TRANSLATIONS = {
     installGuideTitle: '📱 איך מתקינים כאפליקציה בטלפון?',
     installGuideIos: '<strong>באייפון (Safari):</strong> לחצו על כפתור השיתוף ⬆️ בתחתית המסך ← בחרו <strong>"הוסף למסך הבית"</strong>.',
     installGuideAndroid: '<strong>באנדרואיד (Chrome):</strong> לחצו על תפריט ⋮ למעלה ← בחרו <strong>"התקן אפליקציה"</strong> (או על כפתור "התקן" בראש המסך).',
+    settingsSignatureHtml: 'נבנה ע"י <span dir="ltr">AdarBitfield</span> • v1.0',
 
     // Save Wheel Modal
     saveModalTitle: 'הגלגלים השמורים שלי',
@@ -313,6 +318,10 @@ export const TRANSLATIONS = {
 
     // Spin Controls
     spinBtn: 'Spin! 🎲',
+    hubSpin: 'Spin',
+    hubSpinning: '•••',
+    hubFinish: '✨',
+    hubRestart: '🔄',
     spinFor: (label) => `Spin for ${label} 🎲`,
     spinFinish: (label) => `Reveal ${label} ✨`,
     spinNewSession: 'Start new round 🔄',
@@ -387,6 +396,7 @@ export const TRANSLATIONS = {
     installGuideTitle: '📱 How to install on your phone?',
     installGuideIos: '<strong>iPhone (Safari):</strong> Tap the Share button ⬆️ at the bottom → choose <strong>"Add to Home Screen"</strong>.',
     installGuideAndroid: '<strong>Android (Chrome):</strong> Tap menu ⋮ at the top → choose <strong>"Install app"</strong> (or tap "Install" in the header).',
+    settingsSignatureHtml: 'Built by AdarBitfield • v1.0',
 
     // Save Wheel Modal
     saveModalTitle: 'My saved wheels',

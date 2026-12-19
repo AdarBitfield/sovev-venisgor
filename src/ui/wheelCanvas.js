@@ -174,7 +174,7 @@ export class WheelRenderer {
     const cy = size / 2;
     const outerRadius = size / 2 - 8;
     const wheelRadius = outerRadius - 6;
-    const hubRadius = Math.max(20, Math.round(size * 0.082));
+    const hubRadius = Math.max(30, Math.round(size * 0.095));
     const isDark = this.theme === 'dark';
 
     ctx.clearRect(0, 0, size, size);

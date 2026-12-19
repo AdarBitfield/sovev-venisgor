@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sovev-venisgor-v15';
+const CACHE_NAME = 'sovev-venisgor-v16';
 
 const APP_ASSETS = [
   './',
@@ -20,8 +20,8 @@ const APP_ASSETS = [
   './fonts/spacegrotesk-latin.woff2',
   './fonts/caveat-latin.woff2',
   './fonts/dmsans-latin.woff2',
-  './src/styles.css?v=15',
-  './src/main.js?v=15',
+  './src/styles.css?v=16',
+  './src/main.js?v=16',
   './src/core/palette.js',
   './src/core/i18n.js',
   './src/core/wheelEngine.js',
