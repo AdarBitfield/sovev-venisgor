@@ -156,11 +156,12 @@ function createId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function createEmptySession(mode, labelStyle = 'numbers') {
+function createEmptySession(mode, labelStyle = 'numbers', question = '') {
   return {
     id: createId('sess'),
     mode,
     labelStyle: mode === 'deductive' ? labelStyle : 'numbers',
+    question: String(question || '').trim(),
     startedAt: Date.now(),
     completed: false,
     eliminatedIds: [],
@@ -205,13 +206,15 @@ function createInitialState() {
     modes: {
       single: {
         labelStyle: 'numbers',
+        question: '',
         options: buildDefaultOptions('single', lang),
-        activeSession: createEmptySession('single', 'numbers'),
+        activeSession: createEmptySession('single', 'numbers', ''),
       },
       deductive: {
         labelStyle: 'numbers',
+        question: '',
         options: buildDefaultOptions('deductive', lang),
-        activeSession: createEmptySession('deductive', 'numbers'),
+        activeSession: createEmptySession('deductive', 'numbers', ''),
       },
     },
     savedWheels: [],
@@ -252,12 +255,13 @@ function sanitizeModeBucket(rawBucket, mode) {
       ? rawBucket.labelStyle
       : 'numbers';
 
+  const question = typeof rawBucket?.question === 'string' ? rawBucket.question.trim().slice(0, 80) : '';
   const options = sanitizeOptions(rawBucket?.options, mode, true);
   const optionIdSet = new Set(options.map((o) => o.id));
   const rawSess =
     rawBucket?.activeSession && typeof rawBucket.activeSession === 'object'
       ? rawBucket.activeSession
-      : createEmptySession(mode, labelStyle);
+      : createEmptySession(mode, labelStyle, question);
 
   const eliminatedIds = Array.isArray(rawSess.eliminatedIds)
     ? rawSess.eliminatedIds.filter((id) => optionIdSet.has(id))
@@ -283,11 +287,13 @@ function sanitizeModeBucket(rawBucket, mode) {
 
   return {
     labelStyle,
+    question,
     options,
     activeSession: {
       id: typeof rawSess.id === 'string' ? rawSess.id : createId('sess'),
       mode,
       labelStyle: STEP_LABEL_MODES[rawSess.labelStyle] ? rawSess.labelStyle : labelStyle,
+      question: typeof rawSess.question === 'string' ? rawSess.question.trim().slice(0, 80) : question,
       startedAt: typeof rawSess.startedAt === 'number' ? rawSess.startedAt : Date.now(),
       completed: Boolean(rawSess.completed),
       eliminatedIds,
@@ -325,7 +331,7 @@ function loadOrInitState() {
   if (saved.modes && typeof saved.modes === 'object') {
     const singleBucket = sanitizeModeBucket(saved.modes.single, 'single');
     // In 'single' mode every spin is its own completed round — clear any legacy open picks
-    singleBucket.activeSession = createEmptySession('single', 'numbers');
+    singleBucket.activeSession = createEmptySession('single', 'numbers', singleBucket.question);
     return {
       version: 5,
       lang,
@@ -503,6 +509,7 @@ export class SessionStore {
       id: sess.id,
       mode: sess.mode,
       labelStyle: sess.labelStyle || bucket.labelStyle || 'numbers',
+      question: (sess.question || bucket.question || '').trim(),
       startedAt: sess.startedAt,
       endedAt: Date.now(),
       completed: sess.completed,
@@ -517,9 +524,18 @@ export class SessionStore {
   startNewSession(mode = this.state.mode) {
     const archived = this.archiveSessionIfNonEmpty(mode);
     const bucket = this.getModeBucket(mode);
-    bucket.activeSession = createEmptySession(mode, bucket.labelStyle);
+    bucket.activeSession = createEmptySession(mode, bucket.labelStyle, bucket.question);
     this.notify();
     return { archived };
+  }
+
+  setQuestion(rawText) {
+    const bucket = this.getModeBucket();
+    const cleaned = String(rawText ?? '').trim().slice(0, 80);
+    if (bucket.question === cleaned && bucket.activeSession.question === cleaned) return;
+    bucket.question = cleaned;
+    bucket.activeSession.question = cleaned;
+    this.notify();
   }
 
   setMode(newMode) {
@@ -712,7 +728,8 @@ export class SessionStore {
     const bucket = this.getModeBucket(mode);
     const archived = this.archiveSessionIfNonEmpty(mode);
     bucket.options = [];
-    bucket.activeSession = createEmptySession(mode, bucket.labelStyle);
+    bucket.question = '';
+    bucket.activeSession = createEmptySession(mode, bucket.labelStyle, '');
     this.notify();
     return { archived };
   }
@@ -852,6 +869,7 @@ export class SessionStore {
       id: createId('sess'),
       mode: 'single',
       labelStyle: 'numbers',
+      question: (bucket.question || '').trim(),
       startedAt: now,
       endedAt: now,
       completed: true,
@@ -860,7 +878,7 @@ export class SessionStore {
     };
 
     this.state.history = [historyEntry, ...this.state.history].slice(0, MAX_HISTORY_SESSIONS);
-    bucket.activeSession = createEmptySession('single', 'numbers');
+    bucket.activeSession = createEmptySession('single', 'numbers', bucket.question);
 
     this.notify();
     return {
@@ -888,6 +906,7 @@ export class SessionStore {
     const entry = {
       id: existingIdx >= 0 ? this.state.savedWheels[existingIdx].id : createId('wheel'),
       name,
+      question: (bucket.question || name).trim(),
       mode,
       labelStyle: bucket.labelStyle,
       updatedAt: Date.now(),
@@ -935,7 +954,8 @@ export class SessionStore {
       };
     });
 
-    bucket.activeSession = createEmptySession(targetMode, bucket.labelStyle);
+    bucket.question = String(target.question || target.name || '').trim().slice(0, 80);
+    bucket.activeSession = createEmptySession(targetMode, bucket.labelStyle, bucket.question);
     this.notify();
     return target;
   }
@@ -956,6 +976,7 @@ export class SessionStore {
     const payload = {
       m: mode === 'deductive' ? 'd' : 's',
       l: bucket.labelStyle || 'numbers',
+      q: (bucket.question || '').trim(),
       w: hasWeights ? 1 : 0,
       wd: hasWeights && this.state.weightsDecrementInDeductive ? 1 : 0,
       o: bucket.options.map((o) => (hasWeights ? [o.text, clampWeight(o.weight)] : o.text)),
@@ -1002,7 +1023,8 @@ export class SessionStore {
         .filter(Boolean);
 
       if (bucket.options.length === 0) return false;
-      bucket.activeSession = createEmptySession(targetMode, bucket.labelStyle);
+      bucket.question = typeof data.q === 'string' ? data.q.trim().slice(0, 80) : '';
+      bucket.activeSession = createEmptySession(targetMode, bucket.labelStyle, bucket.question);
       this.notify();
       return true;
     } catch {
@@ -1032,7 +1054,8 @@ export class SessionStore {
       weight: clampWeight(o.weight),
       colorSlot: Number.isInteger(o.colorSlot) ? o.colorSlot : slots[idx],
     }));
-    bucket.activeSession = createEmptySession(targetMode, bucket.labelStyle);
+    bucket.question = typeof target.question === 'string' ? target.question.trim().slice(0, 80) : '';
+    bucket.activeSession = createEmptySession(targetMode, bucket.labelStyle, bucket.question);
     this.notify();
     return true;
   }

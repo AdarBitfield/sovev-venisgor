@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./src/styles.css?v=16" />
+  <link rel="stylesheet" href="./src/styles.css?v=17" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -140,6 +140,24 @@
           <div id="session-picks-list" class="session-picks-list"></div>
         </div>
 
+        <!-- Optional Wheel Question / Round Title -->
+        <div id="question-bar" class="question-bar">
+          <button id="btn-add-question" class="question-empty-btn" type="button">
+            + הוסף שאלה או כותרת לסבב...
+          </button>
+          <div id="question-active-pill" class="question-active-pill hidden">
+            <button id="btn-question-display" class="question-display-btn" type="button"></button>
+            <input
+              id="question-input"
+              class="question-input hidden"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+            />
+            <button id="btn-question-clear" class="question-clear-btn" type="button" aria-label="Clear">✕</button>
+          </div>
+        </div>
+
         <!-- Live Suspense Ticker -->
         <div id="live-ticker" class="live-ticker" aria-live="off">
           <span id="live-ticker-dot" class="live-ticker-dot"></span>
@@ -245,6 +263,7 @@
   <div id="winner-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="winner-heading">
     <div class="modal-card winner-card" id="winner-card">
       <div id="winner-step-badge" class="winner-badge">🎉 סגרנו על זה!</div>
+      <div id="winner-question" class="winner-question hidden"></div>
       <h2 id="winner-heading" class="winner-result"></h2>
       <div id="winner-lucky-banner" class="winner-lucky-banner hidden"></div>
       <p id="winner-subtext" class="winner-subtext hidden"></p>
@@ -437,6 +456,6 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=16"></script>
+  <script type="module" src="./src/main.js?v=17"></script>
 </body>
 </html>

@@ -55,6 +55,10 @@ export const TRANSLATIONS = {
     newSession: 'סבב חדש',
 
     // Spin Controls
+    addQuestionBtn: '+ הוסף שאלה או כותרת לסבב...',
+    questionPlaceholder: 'למשל: מה אוכלים הערב?',
+    editQuestionTitle: 'לחצו לעריכת השאלה',
+    clearQuestionTitle: 'נקה שאלה',
     spinBtn: 'סובב! 🎲',
     hubSpin: 'סובב',
     hubSpinning: '•••',
@@ -317,6 +321,10 @@ export const TRANSLATIONS = {
     newSession: 'New round',
 
     // Spin Controls
+    addQuestionBtn: '+ Add a question or round title...',
+    questionPlaceholder: 'e.g. What’s for dinner?',
+    editQuestionTitle: 'Click to edit question',
+    clearQuestionTitle: 'Clear question',
     spinBtn: 'Spin! 🎲',
     hubSpin: 'Spin',
     hubSpinning: '•••',

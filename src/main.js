@@ -39,6 +39,11 @@ const el = {
   iconThemeLight: document.getElementById('icon-theme-light'),
 
   // Wheel & Drum stages
+  btnAddQuestion: document.getElementById('btn-add-question'),
+  questionActivePill: document.getElementById('question-active-pill'),
+  btnQuestionDisplay: document.getElementById('btn-question-display'),
+  questionInput: document.getElementById('question-input'),
+  btnQuestionClear: document.getElementById('btn-question-clear'),
   liveTicker: document.getElementById('live-ticker'),
   liveTickerDot: document.getElementById('live-ticker-dot'),
   liveTickerText: document.getElementById('live-ticker-text'),
@@ -98,6 +103,7 @@ const el = {
   winnerModal: document.getElementById('winner-modal'),
   winnerCard: document.getElementById('winner-card'),
   winnerStepBadge: document.getElementById('winner-step-badge'),
+  winnerQuestion: document.getElementById('winner-question'),
   winnerHeading: document.getElementById('winner-heading'),
   winnerLuckyBanner: document.getElementById('winner-lucky-banner'),
   winnerSubtext: document.getElementById('winner-subtext'),
@@ -178,6 +184,7 @@ const confetti = new ConfettiEngine(el.confettiCanvas);
 
 let isSpinning = false;
 let editingOptionId = null;
+let isEditingQuestion = false;
 let pointerTickTimer = 0;
 let toastTimer = 0;
 let deferredInstallPrompt = null;
@@ -231,10 +238,15 @@ function formatRelativeTime(timestamp) {
   return `${dateStr}, ${timeStr}`;
 }
 
-function formatPicksForClipboard(picks, mode, labelStyle = 'numbers') {
+function formatPicksForClipboard(picks, mode, labelStyle = 'numbers', question = '') {
   const dict = t();
   const lang = store.state.lang;
-  const header = mode === 'deductive' ? dict.clipDeductiveHeader : dict.clipSingleHeader;
+  const cleanQ = String(question || '').trim();
+  const header = cleanQ
+    ? `${mode === 'deductive' ? '📋' : '🎯'} ${cleanQ}:`
+    : mode === 'deductive'
+      ? dict.clipDeductiveHeader
+      : dict.clipSingleHeader;
   const rows = picks.map((p, idx) => {
     const label = formatStepLabel(idx + 1, labelStyle, mode, lang);
     return `${label}: ${p.text}`;
@@ -331,6 +343,12 @@ function renderLanguageAndAppearance() {
   feedbackService.setSoundEnabled(soundEnabled);
   el.iconSoundOn.classList.toggle('hidden', !soundEnabled);
   el.iconSoundOff.classList.toggle('hidden', soundEnabled);
+
+  el.btnAddQuestion.textContent = dict.addQuestionBtn;
+  el.questionInput.placeholder = dict.questionPlaceholder;
+  el.btnQuestionDisplay.title = dict.editQuestionTitle;
+  el.btnQuestionClear.title = dict.clearQuestionTitle;
+  el.btnQuestionClear.setAttribute('aria-label', dict.clearQuestionTitle);
 
   // Mode toggle labels
   el.modeLabelSingle.textContent = dict.modeSingle;
@@ -461,6 +479,39 @@ function renderPresetSelect() {
     tplGroup.appendChild(opt);
   });
   el.presetSelect.appendChild(tplGroup);
+}
+
+function renderQuestionBar() {
+  const bucket = store.getModeBucket();
+  const q = (bucket.question || '').trim();
+
+  el.btnAddQuestion.disabled = isSpinning;
+  el.btnQuestionDisplay.disabled = isSpinning;
+  el.btnQuestionClear.disabled = isSpinning;
+
+  if (isEditingQuestion && !isSpinning) {
+    el.btnAddQuestion.classList.add('hidden');
+    el.questionActivePill.classList.remove('hidden');
+    el.questionActivePill.classList.add('is-editing');
+    el.btnQuestionDisplay.classList.add('hidden');
+    el.questionInput.classList.remove('hidden');
+    el.btnQuestionClear.classList.add('hidden');
+    return;
+  }
+
+  el.questionActivePill.classList.remove('is-editing');
+  el.questionInput.classList.add('hidden');
+
+  if (q) {
+    el.btnAddQuestion.classList.add('hidden');
+    el.questionActivePill.classList.remove('hidden');
+    el.btnQuestionDisplay.classList.remove('hidden');
+    el.btnQuestionDisplay.textContent = q;
+    el.btnQuestionClear.classList.remove('hidden');
+  } else {
+    el.btnAddQuestion.classList.remove('hidden');
+    el.questionActivePill.classList.add('hidden');
+  }
 }
 
 function renderSessionStrip() {
@@ -1108,7 +1159,7 @@ function buildSessionCard(session, isActive) {
   copyBtn.className = 'text-btn';
   copyBtn.textContent = dict.copy;
   copyBtn.addEventListener('click', () => {
-    copyText(formatPicksForClipboard(session.picks, session.mode, labelStyle));
+    copyText(formatPicksForClipboard(session.picks, session.mode, labelStyle, session.question));
   });
   actions.appendChild(copyBtn);
 
@@ -1150,7 +1201,14 @@ function buildSessionCard(session, isActive) {
     actions.appendChild(delBtn);
   }
 
-  card.append(top, ul, actions);
+  if (session.question && session.question.trim()) {
+    const qEl = document.createElement('div');
+    qEl.className = 'history-question';
+    qEl.textContent = session.question.trim();
+    card.append(top, qEl, ul, actions);
+  } else {
+    card.append(top, ul, actions);
+  }
   return card;
 }
 
@@ -1158,6 +1216,7 @@ function render() {
   renderLanguageAndAppearance();
   renderModeToggle();
   renderPresetSelect();
+  renderQuestionBar();
   renderSessionStrip();
   renderStageAndSpinButton();
   renderOptionsPanel();
@@ -1184,6 +1243,16 @@ function openWinnerModal(winner, meta) {
   const isLucky = Boolean(meta.luckyHit && meta.luckyHit.hit);
   el.winnerCard.classList.toggle('is-lucky-hit', isLucky);
   el.winnerCard.style.borderColor = isLucky ? '#f59e0b' : winner.color;
+
+  const roundQuestion = (bucket.question || '').trim();
+  if (roundQuestion) {
+    el.winnerQuestion.textContent = roundQuestion;
+    el.winnerQuestion.classList.remove('hidden');
+  } else {
+    el.winnerQuestion.textContent = '';
+    el.winnerQuestion.classList.add('hidden');
+  }
+
   el.winnerHeading.textContent = winner.text;
 
   if (isLucky) {
@@ -1295,6 +1364,7 @@ async function handleSpinAction(gestureOpts = {}) {
 
   const useDrum = isDrumViewActive();
   editingOptionId = null;
+  isEditingQuestion = false;
   isSpinning = true;
   feedbackService.ensureContext();
   render();
@@ -1393,10 +1463,13 @@ function saveAndCloseSettings() {
 
 function openSaveWheelModal() {
   if (isSpinning) return;
-  el.saveWheelInput.value = '';
+  el.saveWheelInput.value = (store.getModeBucket().question || '').trim();
   renderSavedWheelsModalList();
   el.saveWheelModal.classList.remove('hidden');
-  queueMicrotask(() => el.saveWheelInput.focus());
+  queueMicrotask(() => {
+    el.saveWheelInput.focus();
+    el.saveWheelInput.select();
+  });
 }
 
 function closeSaveWheelModal() {
@@ -1445,20 +1518,60 @@ el.btnWheelHub.addEventListener('click', () => handleSpinAction());
 wheel.attachSwipeGesture((gesture) => handleSpinAction(gesture));
 drum.attachSwipeGesture((gesture) => handleSpinAction(gesture));
 
+// Optional Question / Round Title editing
+function startEditingQuestion() {
+  if (isSpinning) return;
+  isEditingQuestion = true;
+  el.questionInput.value = (store.getModeBucket().question || '').trim();
+  renderQuestionBar();
+  queueMicrotask(() => {
+    el.questionInput.focus();
+    el.questionInput.select();
+  });
+}
+
+function commitQuestionEdit() {
+  if (!isEditingQuestion) return;
+  isEditingQuestion = false;
+  store.setQuestion(el.questionInput.value);
+  renderQuestionBar();
+}
+
+el.btnAddQuestion.addEventListener('click', startEditingQuestion);
+el.btnQuestionDisplay.addEventListener('click', startEditingQuestion);
+el.btnQuestionClear.addEventListener('click', () => {
+  if (isSpinning) return;
+  isEditingQuestion = false;
+  store.setQuestion('');
+});
+el.questionInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    commitQuestionEdit();
+  } else if (e.key === 'Escape') {
+    isEditingQuestion = false;
+    renderQuestionBar();
+  }
+});
+el.questionInput.addEventListener('blur', commitQuestionEdit);
+
 // Mode Toggle
 el.modeToggleSwitch.addEventListener('click', () => {
   if (isSpinning) return;
   editingOptionId = null;
+  isEditingQuestion = false;
   store.toggleMode();
 });
 el.modeLabelSingle.addEventListener('click', () => {
   if (isSpinning) return;
   editingOptionId = null;
+  isEditingQuestion = false;
   store.setMode('single');
 });
 el.modeLabelDeductive.addEventListener('click', () => {
   if (isSpinning) return;
   editingOptionId = null;
+  isEditingQuestion = false;
   store.setMode('deductive');
 });
 
@@ -1606,7 +1719,14 @@ el.btnCopyActive.addEventListener('click', () => {
   const bucket = store.getModeBucket();
   const { picks, mode } = bucket.activeSession;
   if (picks.length > 0) {
-    copyText(formatPicksForClipboard(picks, mode, bucket.activeSession.labelStyle || bucket.labelStyle));
+    copyText(
+      formatPicksForClipboard(
+        picks,
+        mode,
+        bucket.activeSession.labelStyle || bucket.labelStyle,
+        bucket.activeSession.question || bucket.question
+      )
+    );
   }
 });
 
@@ -1694,7 +1814,14 @@ el.btnWinnerCopy.addEventListener('click', () => {
   const bucket = store.getModeBucket();
   const { picks, mode } = bucket.activeSession;
   if (picks.length > 0) {
-    copyText(formatPicksForClipboard(picks, mode, bucket.activeSession.labelStyle || bucket.labelStyle));
+    copyText(
+      formatPicksForClipboard(
+        picks,
+        mode,
+        bucket.activeSession.labelStyle || bucket.labelStyle,
+        bucket.activeSession.question || bucket.question
+      )
+    );
   }
 });
 el.btnWinnerUndo.addEventListener('click', () => {
