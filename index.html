@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl" data-theme="light" data-font="fredoka">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#f4f6fb" id="meta-theme-color" />
   <meta name="description" content="סובב ונסגור / Spin & Settle — גלגל מזל מעוצב בעברית ובאנגלית לבחירת זוכה אחד או עד האחרון." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./src/styles.css" />
+  <link rel="stylesheet" href="./src/styles.css?v=15" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -258,94 +258,96 @@
   <!-- Settings Modal (Language + Fonts + Palettes + Weights + Lucky Number + Install Guide) -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
     <div class="modal-card settings-card">
-      <div class="modal-header">
+      <div class="modal-header settings-modal-header">
         <h2 id="settings-heading" class="modal-title">הגדרות</h2>
         <button id="btn-settings-close" class="icon-btn-sm" type="button" aria-label="Close">✕</button>
       </div>
 
-      <div class="settings-section">
-        <h3 id="settings-lang-label" class="settings-label">שפה / Language</h3>
-        <div class="lang-switcher" role="radiogroup">
-          <button id="btn-lang-he" class="lang-choice-btn" type="button" data-lang="he">עברית</button>
-          <button id="btn-lang-en" class="lang-choice-btn" type="button" data-lang="en">English</button>
-        </div>
-      </div>
-
-      <div class="settings-section">
-        <h3 id="settings-font-label" class="settings-label">גופן האפליקציה</h3>
-        <div id="font-options-grid" class="font-options-grid"></div>
-      </div>
-
-      <div class="settings-section">
-        <h3 id="settings-palette-label" class="settings-label">פלטת צבעים לגלגל</h3>
-        <div id="palette-options-grid" class="palette-options-grid"></div>
-      </div>
-
-      <div class="settings-section">
-        <h3 id="settings-advanced-label" class="settings-label">אפשרויות מתקדמות</h3>
-        <div class="settings-toggle-row">
-          <div class="settings-toggle-info">
-            <span id="lbl-weights-title" class="settings-toggle-title">⚖️ משקלים (סיכוי מוגבר)</span>
-            <span id="lbl-weights-desc" class="settings-toggle-desc">פלח גדול יותר וסיכוי כפול לפריטים נבחרים (×2 עד ×5)</span>
-          </div>
-          <button
-            id="toggle-weights"
-            class="toggle-switch toggle-switch-sm"
-            type="button"
-            role="switch"
-            aria-checked="false"
-          >
-            <span class="toggle-thumb"></span>
-          </button>
-        </div>
-
-        <div id="weights-deductive-row" class="settings-toggle-row settings-sub-row hidden">
-          <div class="settings-toggle-info">
-            <span id="lbl-weights-ded-title" class="settings-toggle-title">בחירה חוזרת ב"עד האחרון"</span>
-            <span id="lbl-weights-ded-desc" class="settings-toggle-desc">כל זכייה מורידה 1 מהמשקל (×3 ← ×2 ← ×1)</span>
-          </div>
-          <button
-            id="toggle-weights-deductive"
-            class="toggle-switch toggle-switch-sm"
-            type="button"
-            role="switch"
-            aria-checked="false"
-          >
-            <span class="toggle-thumb"></span>
-          </button>
-        </div>
-
-        <div class="settings-toggle-row">
-          <div class="settings-toggle-info">
-            <span id="lbl-lucky-title" class="settings-toggle-title">🍀 מספר המזל שלי</span>
-            <span id="lbl-lucky-desc" class="settings-toggle-desc">כל מספר שבא לך (7, 27, 777...) — לרגעי מזל וקריצות</span>
-          </div>
-          <div class="lucky-input-wrap">
-            <input
-              id="lucky-number-input"
-              class="lucky-number-input"
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              maxlength="6"
-              autocomplete="off"
-              placeholder="27"
-            />
-            <button id="btn-lucky-clear" class="icon-btn-xs hidden" type="button" aria-label="Clear">✕</button>
+      <div class="settings-modal-body">
+        <div class="settings-section">
+          <h3 id="settings-lang-label" class="settings-label">שפה / Language</h3>
+          <div class="lang-switcher" role="radiogroup">
+            <button id="btn-lang-he" class="lang-choice-btn" type="button" data-lang="he">עברית</button>
+            <button id="btn-lang-en" class="lang-choice-btn" type="button" data-lang="en">English</button>
           </div>
         </div>
+
+        <div class="settings-section">
+          <h3 id="settings-font-label" class="settings-label">גופן האפליקציה</h3>
+          <div id="font-options-grid" class="font-options-grid"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3 id="settings-palette-label" class="settings-label">פלטת צבעים לגלגל</h3>
+          <div id="palette-options-grid" class="palette-options-grid"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3 id="settings-advanced-label" class="settings-label">אפשרויות מתקדמות</h3>
+          <div class="settings-toggle-row">
+            <div class="settings-toggle-info">
+              <span id="lbl-weights-title" class="settings-toggle-title">⚖️ משקלים (סיכוי מוגבר)</span>
+              <span id="lbl-weights-desc" class="settings-toggle-desc">פלח גדול יותר וסיכוי כפול לפריטים נבחרים (×2 עד ×5)</span>
+            </div>
+            <button
+              id="toggle-weights"
+              class="toggle-switch toggle-switch-sm"
+              type="button"
+              role="switch"
+              aria-checked="false"
+            >
+              <span class="toggle-thumb"></span>
+            </button>
+          </div>
+
+          <div id="weights-deductive-row" class="settings-toggle-row settings-sub-row hidden">
+            <div class="settings-toggle-info">
+              <span id="lbl-weights-ded-title" class="settings-toggle-title">בחירה חוזרת ב"עד האחרון"</span>
+              <span id="lbl-weights-ded-desc" class="settings-toggle-desc">כל זכייה מורידה 1 מהמשקל (×3 ← ×2 ← ×1)</span>
+            </div>
+            <button
+              id="toggle-weights-deductive"
+              class="toggle-switch toggle-switch-sm"
+              type="button"
+              role="switch"
+              aria-checked="false"
+            >
+              <span class="toggle-thumb"></span>
+            </button>
+          </div>
+
+          <div class="settings-toggle-row">
+            <div class="settings-toggle-info">
+              <span id="lbl-lucky-title" class="settings-toggle-title">🍀 מספר המזל שלי</span>
+              <span id="lbl-lucky-desc" class="settings-toggle-desc">כל מספר שבא לך (7, 27, 777...) — לרגעי מזל וקריצות</span>
+            </div>
+            <div class="lucky-input-wrap">
+              <input
+                id="lucky-number-input"
+                class="lucky-number-input"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                autocomplete="off"
+                placeholder="27"
+              />
+              <button id="btn-lucky-clear" class="icon-btn-xs hidden" type="button" aria-label="Clear">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="install-guide">
+          <summary id="lbl-install-guide-title" class="install-guide-summary">📱 איך מתקינים כאפליקציה בטלפון?</summary>
+          <div class="install-guide-body">
+            <p id="lbl-install-ios"></p>
+            <p id="lbl-install-android"></p>
+          </div>
+        </details>
       </div>
 
-      <details class="install-guide">
-        <summary id="lbl-install-guide-title" class="install-guide-summary">📱 איך מתקינים כאפליקציה בטלפון?</summary>
-        <div class="install-guide-body">
-          <p id="lbl-install-ios"></p>
-          <p id="lbl-install-android"></p>
-        </div>
-      </details>
-
-      <div class="modal-actions">
-        <button id="btn-settings-done" class="primary-btn" type="button">שמור</button>
+      <div class="settings-modal-footer">
+        <button id="btn-settings-done" class="primary-btn settings-save-btn" type="button">שמור</button>
       </div>
     </div>
   </div>
@@ -430,6 +432,6 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=15"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sovev-venisgor-v11';
+const CACHE_NAME = 'sovev-venisgor-v15';
 
 const APP_ASSETS = [
   './',
@@ -20,8 +20,8 @@ const APP_ASSETS = [
   './fonts/spacegrotesk-latin.woff2',
   './fonts/caveat-latin.woff2',
   './fonts/dmsans-latin.woff2',
-  './src/styles.css',
-  './src/main.js',
+  './src/styles.css?v=15',
+  './src/main.js?v=15',
   './src/core/palette.js',
   './src/core/i18n.js',
   './src/core/wheelEngine.js',
@@ -60,9 +60,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML/JS/CSS so updates appear immediately on refresh, with instant offline cache fallback
+  // Network-first with HTTP revalidation so GitHub Pages updates appear immediately on refresh, with offline cache fallback
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();

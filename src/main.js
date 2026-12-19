@@ -313,10 +313,14 @@ function renderLanguageAndAppearance() {
   el.btnInstall.title = dict.installTitle;
   el.lblHistory.textContent = dict.history;
   el.btnHistory.title = dict.historyTitle;
+  el.btnHistory.setAttribute('aria-label', dict.historyTitle);
   el.lblSettings.textContent = dict.settings;
   el.btnSettings.title = dict.settings;
+  el.btnSettings.setAttribute('aria-label', dict.settings);
   el.btnSound.title = dict.soundTitle;
+  el.btnSound.setAttribute('aria-label', dict.soundTitle);
   el.btnTheme.title = dict.themeTitle;
+  el.btnTheme.setAttribute('aria-label', dict.themeTitle);
 
   el.iconThemeDark.classList.toggle('hidden', theme === 'dark');
   el.iconThemeLight.classList.toggle('hidden', theme !== 'dark');
@@ -828,6 +832,9 @@ function renderSettingsModalContent() {
     btn.className = `font-choice-card${font === preset.id ? ' is-selected' : ''}`;
     btn.dir = previewDict.dir;
 
+    const textWrap = document.createElement('span');
+    textWrap.className = 'font-choice-text';
+
     const sampleTitle = document.createElement('span');
     sampleTitle.className = 'font-choice-sample';
     sampleTitle.style.fontFamily = fontCfg.canvasFont;
@@ -839,12 +846,14 @@ function renderSettingsModalContent() {
     sampleBody.style.fontFamily = fontCfg.bodyFont;
     sampleBody.textContent = fontCopy.body;
 
+    textWrap.append(sampleTitle, sampleBody);
+
     const tag = document.createElement('span');
     tag.className = 'font-choice-tag';
     tag.style.fontFamily = fontCfg.bodyFont;
     tag.textContent = fontCopy.name;
 
-    btn.append(sampleTitle, sampleBody, tag);
+    btn.append(textWrap, tag);
     btn.addEventListener('click', () => {
       store.setFont(preset.id);
       renderSettingsModalContent();
@@ -1288,16 +1297,28 @@ async function handleSpinAction(gestureOpts = {}) {
   celebrateWinner(winner, meta, paletteColors);
 }
 
+function syncBodyScrollLock() {
+  const anyOpen =
+    !el.settingsModal.classList.contains('hidden') ||
+    !el.saveWheelModal.classList.contains('hidden') ||
+    !el.bulkModal.classList.contains('hidden') ||
+    !el.winnerModal.classList.contains('hidden') ||
+    !el.historyDrawer.classList.contains('hidden');
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+
 // Modals & Drawers
 function openSettingsModal() {
   pendingLang = store.state.lang;
   renderSettingsModalContent();
   el.settingsModal.classList.remove('hidden');
+  syncBodyScrollLock();
 }
 
 function closeSettingsModal() {
   pendingLang = store.state.lang;
   el.settingsModal.classList.add('hidden');
+  syncBodyScrollLock();
 }
 
 function switchLanguageWithTransition(targetLang) {
@@ -1334,6 +1355,7 @@ function switchLanguageWithTransition(targetLang) {
 function saveAndCloseSettings() {
   const chosenLang = pendingLang;
   el.settingsModal.classList.add('hidden');
+  syncBodyScrollLock();
   if (chosenLang !== store.state.lang) {
     switchLanguageWithTransition(chosenLang);
   }
@@ -1752,6 +1774,20 @@ window.addEventListener('appinstalled', () => {
   el.btnInstall.classList.add('hidden');
   showToast(t().toastInstalled);
 });
+
+// Prevent iOS Safari / mobile pinch-to-zoom so the app feels strictly native stand-alone
+['gesturestart', 'gesturechange', 'gestureend'].forEach((evtName) => {
+  document.addEventListener(evtName, (e) => e.preventDefault(), { passive: false });
+});
+document.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.touches && e.touches.length > 1) {
+      e.preventDefault();
+    }
+  },
+  { passive: false }
+);
 
 // Boot
 checkIncomingShareLink();
