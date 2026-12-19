@@ -79,6 +79,30 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'SpaceGroteskLocal';
+  src: url('../fonts/spacegrotesk-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CaveatLocal';
+  src: url('../fonts/caveat-latin.woff2') format('woff2');
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DMSansLocal';
+  src: url('../fonts/dmsans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #f4f6fb;
   --bg-accent-1: rgba(99, 102, 241, 0.09);
@@ -122,6 +146,41 @@
 [data-font="playpen"] {
   --font-display: 'PlaypenLocal', system-ui, -apple-system, sans-serif;
   --font-body: 'HeeboLocal', system-ui, -apple-system, sans-serif;
+}
+
+/* English-specific distinctive font pairings */
+[lang="en"][data-font="fredoka"] {
+  --font-display: 'FredokaLocal', system-ui, -apple-system, sans-serif;
+  --font-body: 'DMSansLocal', system-ui, -apple-system, sans-serif;
+}
+
+[lang="en"][data-font="rubik"] {
+  --font-display: 'SpaceGroteskLocal', system-ui, -apple-system, sans-serif;
+  --font-body: 'DMSansLocal', system-ui, -apple-system, sans-serif;
+}
+
+[lang="en"][data-font="playpen"] {
+  --font-display: 'CaveatLocal', cursive, system-ui, sans-serif;
+  --font-body: 'DMSansLocal', system-ui, -apple-system, sans-serif;
+}
+
+/* Optical size boost for handwritten Caveat headings in English */
+[lang="en"][data-font="playpen"] .app-title {
+  font-size: 1.78rem;
+  line-height: 1.05;
+}
+
+[lang="en"][data-font="playpen"] .spin-btn {
+  font-size: 1.5rem;
+}
+
+[lang="en"][data-font="playpen"] .mode-label-btn {
+  font-size: 1.18rem;
+}
+
+[lang="en"][data-font="playpen"] .panel-title,
+[lang="en"][data-font="playpen"] .modal-title {
+  font-size: 1.38rem;
 }
 
 [data-theme="dark"] {
@@ -389,6 +448,10 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
   transform: translateX(-26px);
 }
 
+[dir="ltr"] .toggle-switch[aria-checked="true"] .toggle-thumb {
+  transform: translateX(26px);
+}
+
 /* Smaller variant for Settings switches */
 .toggle-switch-sm {
   width: 46px;
@@ -407,6 +470,10 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
 
 .toggle-switch-sm[aria-checked="true"] .toggle-thumb {
   transform: translateX(-20px);
+}
+
+[dir="ltr"] .toggle-switch-sm[aria-checked="true"] .toggle-thumb {
+  transform: translateX(20px);
 }
 
 .mode-description {
@@ -1041,7 +1108,7 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
   min-width: 0;
   border: none;
   background: transparent;
-  text-align: right;
+  text-align: start;
   font-size: 0.95rem;
   font-weight: 600;
   padding: 4px 6px;
@@ -1261,9 +1328,38 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
 }
 
 .settings-sub-row {
-  margin-right: 14px;
-  border-right: 3px solid var(--primary);
+  margin-inline-start: 14px;
+  border-inline-start: 3px solid var(--primary);
   padding: 10px 13px;
+}
+
+.lang-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lang-choice-btn {
+  height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s, background-color 0.16s, color 0.16s;
+}
+
+.lang-choice-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.lang-choice-btn.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .lucky-input-wrap {
@@ -1442,7 +1538,7 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
   background: var(--surface-subtle);
   border-radius: 14px;
   padding: 11px 12px;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1579,7 +1675,7 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
   width: 100%;
   max-height: 180px;
   overflow-y: auto;
-  text-align: right;
+  text-align: start;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -1729,6 +1825,19 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
   to { transform: translateX(0); }
 }
 
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+[dir="ltr"] .history-drawer {
+  left: auto;
+  right: 0;
+  border-right: none;
+  border-left: 1px solid var(--border);
+  animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .drawer-header {
   display: flex;
   align-items: flex-start;
@@ -1865,6 +1974,58 @@ h1, h2, h3, .app-title, .panel-title, .modal-title, .spin-btn, .winner-result, .
   color: var(--text-muted);
   font-size: 0.92rem;
   line-height: 1.6;
+}
+
+/* Language Switch Transition Overlay */
+.lang-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  z-index: 80;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.lang-overlay.is-visible {
+  opacity: 1;
+}
+
+.lang-overlay-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 24px 34px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-spinner {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  animation: spinWheelLoader 1s linear infinite;
+}
+
+@keyframes spinWheelLoader {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.lang-overlay-text {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
 }
 
 /* Toast */

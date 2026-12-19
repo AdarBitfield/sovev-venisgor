@@ -1,9 +1,11 @@
 import { PALETTE_LIST, getPaletteColors } from './core/palette.js';
+import { getDict } from './core/i18n.js';
 import {
-  BUILTIN_TEMPLATES,
   FONT_PRESETS,
   SessionStore,
   formatStepLabel,
+  getBuiltinTemplates,
+  getFontConfig,
 } from './core/sessionStore.js';
 import { feedbackService } from './services/feedback.js';
 import { WheelRenderer } from './ui/wheelCanvas.js';
@@ -14,11 +16,27 @@ const DRUM_THRESHOLD = 25;
 
 const store = new SessionStore();
 
-// DOM references
 const el = {
   html: document.documentElement,
   metaThemeColor: document.getElementById('meta-theme-color'),
   confettiCanvas: document.getElementById('confetti-canvas'),
+
+  // Brand & Header
+  appTitle: document.getElementById('app-title'),
+  appSubtitle: document.getElementById('app-subtitle'),
+  btnInstall: document.getElementById('btn-install'),
+  lblInstall: document.getElementById('lbl-install'),
+  btnHistory: document.getElementById('btn-history'),
+  lblHistory: document.getElementById('lbl-history'),
+  historyBadge: document.getElementById('history-badge'),
+  btnSettings: document.getElementById('btn-settings'),
+  lblSettings: document.getElementById('lbl-settings'),
+  btnSound: document.getElementById('btn-sound'),
+  iconSoundOn: document.getElementById('icon-sound-on'),
+  iconSoundOff: document.getElementById('icon-sound-off'),
+  btnTheme: document.getElementById('btn-theme'),
+  iconThemeDark: document.getElementById('icon-theme-dark'),
+  iconThemeLight: document.getElementById('icon-theme-light'),
 
   // Wheel & Drum stages
   liveTicker: document.getElementById('live-ticker'),
@@ -34,18 +52,6 @@ const el = {
   btnSpin: document.getElementById('btn-spin'),
   btnSpinLabel: document.getElementById('btn-spin-label'),
   spinHint: document.getElementById('spin-hint'),
-
-  // Header controls
-  btnInstall: document.getElementById('btn-install'),
-  btnHistory: document.getElementById('btn-history'),
-  historyBadge: document.getElementById('history-badge'),
-  btnSettings: document.getElementById('btn-settings'),
-  btnSound: document.getElementById('btn-sound'),
-  iconSoundOn: document.getElementById('icon-sound-on'),
-  iconSoundOff: document.getElementById('icon-sound-off'),
-  btnTheme: document.getElementById('btn-theme'),
-  iconThemeDark: document.getElementById('icon-theme-dark'),
-  iconThemeLight: document.getElementById('icon-theme-light'),
 
   // Mode toggle bar
   modeLabelSingle: document.getElementById('mode-label-single'),
@@ -73,11 +79,16 @@ const el = {
   btnBulkPaste: document.getElementById('btn-bulk-paste'),
   btnClearAll: document.getElementById('btn-clear-all'),
   labelStyleBar: document.getElementById('label-style-bar'),
+  labelStyleCaption: document.getElementById('label-style-caption'),
+  lblStyleNumbers: document.getElementById('lbl-style-numbers'),
+  lblStyleWeekdays: document.getElementById('lbl-style-weekdays'),
+  lblStyleRanks: document.getElementById('lbl-style-ranks'),
   addForm: document.getElementById('add-option-form'),
   optionInput: document.getElementById('option-input'),
   btnAddOption: document.getElementById('btn-add-option'),
   optionsList: document.getElementById('options-list'),
   eliminatedSection: document.getElementById('eliminated-section'),
+  eliminatedHeaderText: document.getElementById('eliminated-header-text'),
   eliminatedList: document.getElementById('eliminated-list'),
   btnRestoreAll: document.getElementById('btn-restore-all'),
 
@@ -96,6 +107,22 @@ const el = {
 
   // Settings modal
   settingsModal: document.getElementById('settings-modal'),
+  settingsHeading: document.getElementById('settings-heading'),
+  settingsLangLabel: document.getElementById('settings-lang-label'),
+  btnLangHe: document.getElementById('btn-lang-he'),
+  btnLangEn: document.getElementById('btn-lang-en'),
+  settingsFontLabel: document.getElementById('settings-font-label'),
+  settingsPaletteLabel: document.getElementById('settings-palette-label'),
+  settingsAdvancedLabel: document.getElementById('settings-advanced-label'),
+  lblWeightsTitle: document.getElementById('lbl-weights-title'),
+  lblWeightsDesc: document.getElementById('lbl-weights-desc'),
+  lblWeightsDedTitle: document.getElementById('lbl-weights-ded-title'),
+  lblWeightsDedDesc: document.getElementById('lbl-weights-ded-desc'),
+  lblLuckyTitle: document.getElementById('lbl-lucky-title'),
+  lblLuckyDesc: document.getElementById('lbl-lucky-desc'),
+  lblInstallGuideTitle: document.getElementById('lbl-install-guide-title'),
+  lblInstallIos: document.getElementById('lbl-install-ios'),
+  lblInstallAndroid: document.getElementById('lbl-install-android'),
   btnSettingsClose: document.getElementById('btn-settings-close'),
   btnSettingsDone: document.getElementById('btn-settings-done'),
   fontOptionsGrid: document.getElementById('font-options-grid'),
@@ -108,13 +135,18 @@ const el = {
 
   // Save wheel modal
   saveWheelModal: document.getElementById('save-wheel-modal'),
+  saveWheelHeading: document.getElementById('save-wheel-heading'),
+  saveWheelDesc: document.getElementById('save-wheel-desc'),
   btnSaveWheelClose: document.getElementById('btn-save-wheel-close'),
   saveWheelForm: document.getElementById('save-wheel-form'),
   saveWheelInput: document.getElementById('save-wheel-input'),
+  btnSaveWheelSubmit: document.getElementById('btn-save-wheel-submit'),
   savedWheelsList: document.getElementById('saved-wheels-list'),
 
   // Bulk paste modal
   bulkModal: document.getElementById('bulk-modal'),
+  bulkHeading: document.getElementById('bulk-heading'),
+  bulkDesc: document.getElementById('bulk-desc'),
   btnBulkClose: document.getElementById('btn-bulk-close'),
   bulkTextarea: document.getElementById('bulk-textarea'),
   bulkLineCount: document.getElementById('bulk-line-count'),
@@ -124,12 +156,16 @@ const el = {
   // History drawer
   historyOverlay: document.getElementById('history-overlay'),
   historyDrawer: document.getElementById('history-drawer'),
+  historyHeading: document.getElementById('history-heading'),
+  historySubtitle: document.getElementById('history-subtitle'),
   btnHistoryClose: document.getElementById('btn-history-close'),
   historyContent: document.getElementById('history-content'),
   historyFooter: document.getElementById('history-footer'),
   btnClearHistory: document.getElementById('btn-clear-history'),
 
-  // Toast
+  // Language transition overlay & Toast
+  langOverlay: document.getElementById('lang-transition-overlay'),
+  langOverlayText: document.getElementById('lang-overlay-text'),
   toast: document.getElementById('toast'),
 };
 
@@ -144,6 +180,12 @@ let toastTimer = 0;
 let deferredInstallPrompt = null;
 let winnerPrimaryAction = 'spin-again';
 let shuffleQuipIndex = 0;
+let pendingLang = store.state.lang;
+let isSwitchingLang = false;
+
+function t() {
+  return getDict(store.state.lang);
+}
 
 // ---------- Utilities ----------
 
@@ -157,19 +199,21 @@ function showToast(message) {
 }
 
 function getModeLabel(mode) {
-  return mode === 'deductive' ? '📋 עד האחרון' : '🎯 זוכה אחד';
+  const dict = t();
+  return mode === 'deductive' ? dict.modeDeductive : dict.modeSingle;
 }
 
 function formatRelativeTime(timestamp) {
+  const dict = t();
   const date = new Date(timestamp);
   const now = new Date();
-  const timeStr = date.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  const timeStr = date.toLocaleTimeString(dict.locale, { hour: '2-digit', minute: '2-digit' });
   const sameDay =
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
 
-  if (sameDay) return `היום, ${timeStr}`;
+  if (sameDay) return dict.todayAt(timeStr);
 
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
@@ -178,25 +222,25 @@ function formatRelativeTime(timestamp) {
     date.getMonth() === yesterday.getMonth() &&
     date.getDate() === yesterday.getDate();
 
-  if (isYesterday) return `אתמול, ${timeStr}`;
+  if (isYesterday) return dict.yesterdayAt(timeStr);
 
-  const dateStr = date.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+  const dateStr = date.toLocaleDateString(dict.locale, { day: 'numeric', month: 'numeric' });
   return `${dateStr}, ${timeStr}`;
 }
 
 function formatPicksForClipboard(picks, mode, labelStyle = 'numbers') {
-  const header =
-    mode === 'deductive'
-      ? '📋 סובב ונסגור — תוצאות "עד האחרון":'
-      : '🎯 סובב ונסגור — תוצאות "זוכה אחד":';
+  const dict = t();
+  const lang = store.state.lang;
+  const header = mode === 'deductive' ? dict.clipDeductiveHeader : dict.clipSingleHeader;
   const rows = picks.map((p, idx) => {
-    const label = formatStepLabel(idx + 1, labelStyle, mode);
+    const label = formatStepLabel(idx + 1, labelStyle, mode, lang);
     return `${label}: ${p.text}`;
   });
   return [header, ...rows].join('\n');
 }
 
-async function copyText(text, successMsg = 'התוצאות הועתקו ללוח!') {
+async function copyText(text, successMsg) {
+  const dict = t();
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
@@ -210,9 +254,9 @@ async function copyText(text, successMsg = 'התוצאות הועתקו ללוח
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
-    showToast(successMsg);
+    showToast(successMsg || dict.toastCopied);
   } catch {
-    showToast('לא ניתן להעתיק בדפדפן זה');
+    showToast(dict.toastCopyFailed);
   }
 }
 
@@ -240,18 +284,39 @@ function isDrumViewActive() {
 
 // ---------- Rendering ----------
 
-function renderAppearanceAndSound() {
-  const { theme, font, soundEnabled } = store.state;
+function renderLanguageAndAppearance() {
+  const { lang, theme, font, soundEnabled } = store.state;
+  const dict = t();
   const preset = FONT_PRESETS[font] || FONT_PRESETS.fredoka;
+  const fontCfg = getFontConfig(preset.id, lang);
 
+  // Document lang, dir, title
+  el.html.setAttribute('lang', lang);
+  el.html.setAttribute('dir', dict.dir);
   el.html.setAttribute('data-theme', theme);
   el.html.setAttribute('data-font', preset.id);
+  document.title = dict.appTitle;
   el.metaThemeColor.setAttribute('content', theme === 'dark' ? '#0b1120' : '#f4f6fb');
 
+  // Canvas sync
   wheel.setTheme(theme);
   drum.setTheme(theme);
-  wheel.setFontFamily(preset.canvasFont);
-  drum.setFontFamily(preset.canvasFont);
+  wheel.setDirection(dict.dir);
+  drum.setDirection(dict.dir);
+  wheel.setFontFamily(fontCfg.canvasFont);
+  drum.setFontFamily(fontCfg.canvasFont);
+
+  // Header icons & static labels
+  el.appTitle.textContent = dict.appTitle;
+  el.appSubtitle.textContent = dict.appSubtitle;
+  el.lblInstall.textContent = dict.install;
+  el.btnInstall.title = dict.installTitle;
+  el.lblHistory.textContent = dict.history;
+  el.btnHistory.title = dict.historyTitle;
+  el.lblSettings.textContent = dict.settings;
+  el.btnSettings.title = dict.settings;
+  el.btnSound.title = dict.soundTitle;
+  el.btnTheme.title = dict.themeTitle;
 
   el.iconThemeDark.classList.toggle('hidden', theme === 'dark');
   el.iconThemeLight.classList.toggle('hidden', theme !== 'dark');
@@ -259,9 +324,78 @@ function renderAppearanceAndSound() {
   feedbackService.setSoundEnabled(soundEnabled);
   el.iconSoundOn.classList.toggle('hidden', !soundEnabled);
   el.iconSoundOff.classList.toggle('hidden', soundEnabled);
+
+  // Mode toggle labels
+  el.modeLabelSingle.textContent = dict.modeSingle;
+  el.modeLabelDeductive.textContent = dict.modeDeductive;
+  el.modeToggleSwitch.setAttribute('aria-label', dict.modeSwitchAria);
+
+  // Session strip buttons
+  el.btnUndoPick.textContent = dict.undo;
+  el.btnUndoPick.title = dict.undoTitle;
+  el.btnCopyActive.textContent = dict.copy;
+  el.btnCopyActive.title = dict.copyTitle;
+  el.btnNewSession.textContent = dict.newSession;
+
+  // Options panel chrome
+  el.btnSaveWheel.textContent = dict.saveBtn;
+  el.btnSaveWheel.title = dict.saveBtnTitle;
+  el.btnShareWheel.textContent = dict.shareBtn;
+  el.btnShareWheel.title = dict.shareBtnTitle;
+  el.optionsPanelTitle.textContent = dict.optionsTitle;
+  el.btnShuffle.title = dict.shuffleTitle;
+  el.btnBulkPaste.textContent = dict.bulkBtn;
+  el.btnBulkPaste.title = dict.bulkTitle;
+  el.btnClearAll.textContent = dict.clearBtn;
+  el.btnClearAll.title = dict.clearTitle;
+  el.labelStyleCaption.textContent = dict.labelCaption;
+  el.lblStyleNumbers.textContent = dict.labelNumbers;
+  el.lblStyleWeekdays.textContent = dict.labelWeekdays;
+  el.lblStyleRanks.textContent = dict.labelRanks;
+  el.optionInput.placeholder = dict.addPlaceholder;
+  el.btnAddOption.textContent = dict.addBtn;
+  el.eliminatedHeaderText.textContent = dict.eliminatedHeader;
+  el.btnRestoreAll.textContent = dict.spinNewSession.replace(' 🔄', '');
+
+  // Modals & Drawer static text
+  el.btnWinnerUndo.textContent = dict.winnerUndo;
+  el.btnWinnerCopy.textContent = dict.winnerCopy;
+  el.btnWinnerClose.textContent = dict.close;
+
+  el.settingsHeading.textContent = dict.settingsTitle;
+  el.settingsLangLabel.textContent = dict.settingsLanguage;
+  el.settingsFontLabel.textContent = dict.settingsFont;
+  el.settingsPaletteLabel.textContent = dict.settingsPalette;
+  el.settingsAdvancedLabel.textContent = dict.settingsAdvanced;
+  el.lblWeightsTitle.textContent = dict.weightsTitle;
+  el.lblWeightsDesc.textContent = dict.weightsDesc;
+  el.lblWeightsDedTitle.textContent = dict.weightsDeductiveTitle;
+  el.lblWeightsDedDesc.textContent = dict.weightsDeductiveDesc;
+  el.lblLuckyTitle.textContent = dict.luckyTitle;
+  el.lblLuckyDesc.textContent = dict.luckyDesc;
+  el.lblInstallGuideTitle.textContent = dict.installGuideTitle;
+  el.lblInstallIos.innerHTML = dict.installGuideIos;
+  el.lblInstallAndroid.innerHTML = dict.installGuideAndroid;
+  el.btnSettingsDone.textContent = dict.done;
+
+  el.saveWheelHeading.textContent = dict.saveModalTitle;
+  el.saveWheelDesc.textContent = dict.saveModalDesc;
+  el.saveWheelInput.placeholder = dict.saveModalPlaceholder;
+  el.btnSaveWheelSubmit.textContent = dict.saveModalSubmit;
+
+  el.bulkHeading.textContent = dict.bulkModalTitle;
+  el.bulkDesc.textContent = dict.bulkModalDesc;
+  el.bulkTextarea.placeholder = dict.bulkModalPlaceholder;
+  el.btnBulkAppend.textContent = dict.bulkAppend;
+  el.btnBulkReplace.textContent = dict.bulkReplace;
+
+  el.historyHeading.textContent = dict.historyTitleHeading;
+  el.historySubtitle.textContent = dict.historySubtitle;
+  el.btnClearHistory.textContent = dict.historyClearAll;
 }
 
 function renderModeToggle() {
+  const dict = t();
   const { mode } = store.state;
   const isDeductive = mode === 'deductive';
 
@@ -273,11 +407,7 @@ function renderModeToggle() {
   el.modeLabelSingle.classList.toggle('is-active', !isDeductive);
   el.modeLabelDeductive.classList.toggle('is-active-deductive', isDeductive);
 
-  el.modeDescription.textContent = isDeductive
-    ? 'כל זוכה יורד מהגלגל'
-    : 'זוכה אחד, האפשרויות נשארות';
-
-  el.optionsPanelTitle.textContent = 'אפשרויות';
+  el.modeDescription.textContent = isDeductive ? dict.modeDeductiveDesc : dict.modeSingleDesc;
 
   el.labelStyleBar.classList.toggle('hidden', !isDeductive);
   if (isDeductive) {
@@ -290,7 +420,8 @@ function renderModeToggle() {
 }
 
 function renderPresetSelect() {
-  const { savedWheels } = store.state;
+  const dict = t();
+  const { savedWheels, lang } = store.state;
   el.presetSelect.disabled = isSpinning;
   el.btnSaveWheel.disabled = isSpinning;
   el.btnShareWheel.disabled = isSpinning || store.getModeBucket().options.length === 0;
@@ -298,12 +429,12 @@ function renderPresetSelect() {
   el.presetSelect.innerHTML = '';
   const placeholder = document.createElement('option');
   placeholder.value = '';
-  placeholder.textContent = 'תבניות ושמורים...';
+  placeholder.textContent = dict.presetsPlaceholder;
   el.presetSelect.appendChild(placeholder);
 
   if (savedWheels.length > 0) {
     const customGroup = document.createElement('optgroup');
-    customGroup.label = '⭐ שמורים שלי';
+    customGroup.label = dict.savedGroup;
     savedWheels.forEach((w) => {
       const opt = document.createElement('option');
       opt.value = w.id;
@@ -314,18 +445,23 @@ function renderPresetSelect() {
   }
 
   const tplGroup = document.createElement('optgroup');
-  tplGroup.label = '✨ תבניות מוכנות';
-  BUILTIN_TEMPLATES.forEach((t) => {
+  tplGroup.label = dict.templatesGroup;
+  getBuiltinTemplates(lang).forEach((tpl) => {
     const opt = document.createElement('option');
-    opt.value = t.id;
-    opt.textContent = t.name;
+    opt.value = tpl.id;
+    opt.textContent = tpl.name;
     tplGroup.appendChild(opt);
   });
   el.presetSelect.appendChild(tplGroup);
 }
 
 function renderSessionStrip() {
-  const { mode } = store.state;
+  const dict = t();
+  const { mode, lang } = store.state;
+  if (mode === 'single') {
+    el.sessionStrip.classList.add('hidden');
+    return;
+  }
   const bucket = store.getModeBucket();
   const { activeSession } = bucket;
   const picks = activeSession.picks;
@@ -338,15 +474,18 @@ function renderSessionStrip() {
 
   el.sessionStrip.classList.remove('hidden');
   el.sessionDot.classList.toggle('completed', activeSession.completed);
-  el.sessionStatusLabel.textContent = activeSession.completed ? 'הסבב הושלם ✓' : 'סבב פעיל';
-  el.sessionCountPill.textContent = picks.length === 1 ? 'בחירה 1' : `${picks.length} בחירות`;
+  el.sessionStatusLabel.textContent = activeSession.completed
+    ? dict.sessionCompleted
+    : dict.sessionActive;
+  el.sessionCountPill.textContent =
+    picks.length === 1 ? dict.picksCountOne : dict.picksCountMany(picks.length);
 
   el.btnNewSession.disabled = isSpinning;
   el.btnUndoPick.disabled = isSpinning;
   el.sessionPicksList.innerHTML = '';
 
   picks.forEach((p, idx) => {
-    const stepText = formatStepLabel(idx + 1, labelStyle, mode);
+    const stepText = formatStepLabel(idx + 1, labelStyle, mode, lang);
     const chip = document.createElement('span');
     chip.className = 'pick-chip';
     chip.title = `${stepText}: ${p.text}`;
@@ -369,7 +508,8 @@ function renderSessionStrip() {
 }
 
 function renderStageAndSpinButton() {
-  const { mode } = store.state;
+  const dict = t();
+  const { mode, lang } = store.state;
   const bucket = store.getModeBucket();
   const { options, activeSession } = bucket;
   const labelStyle = activeSession.labelStyle || bucket.labelStyle || 'numbers';
@@ -378,8 +518,8 @@ function renderStageAndSpinButton() {
 
   const emptyMessage =
     mode === 'deductive' && options.length > 0 && wheelOptions.length === 0
-      ? 'כל האפשרויות נבחרו! 🎉'
-      : 'הוסיפו אפשרויות';
+      ? dict.wheelAllPicked
+      : dict.wheelEmpty;
 
   el.wheelStage.classList.toggle('hidden', useDrum);
   el.drumStage.classList.toggle('hidden', !useDrum);
@@ -397,13 +537,13 @@ function renderStageAndSpinButton() {
   if (isSpinning) {
     el.btnSpin.disabled = true;
     el.btnSpin.classList.remove('spin-btn-finish');
-    el.btnSpinLabel.textContent = useDrum ? 'התוף רץ...' : 'מסתובב...';
+    el.btnSpinLabel.textContent = useDrum ? dict.spinningDrum : dict.spinningWheel;
     el.spinHint.textContent = '';
     return;
   }
 
   if (mode === 'deductive') {
-    const nextStepLabel = formatStepLabel(activeSession.picks.length + 1, labelStyle, 'deductive');
+    const nextStepLabel = formatStepLabel(activeSession.picks.length + 1, labelStyle, 'deductive', lang);
     const totalRemainingPicks = store.getTotalRemainingPicksInDeductive();
     const totalPlannedPicks = store.isMultiPickWeightsActive()
       ? options.reduce((sum, o) => sum + (o.weight || 1), 0)
@@ -412,53 +552,53 @@ function renderStageAndSpinButton() {
     if (options.length < 2 && activeSession.picks.length === 0) {
       el.btnSpin.disabled = true;
       el.btnSpin.classList.remove('spin-btn-finish');
-      el.btnSpinLabel.textContent = 'סובב! 🎲';
-      el.spinHint.textContent = 'הוסיפו לפחות 2 אפשרויות';
+      el.btnSpinLabel.textContent = dict.spinBtn;
+      el.spinHint.textContent = dict.needTwoOptions;
       el.spinHint.classList.add('warning');
     } else if (wheelOptions.length === 0 && activeSession.picks.length > 0) {
       el.btnSpin.disabled = false;
       el.btnSpin.classList.add('spin-btn-finish');
-      el.btnSpinLabel.textContent = 'התחל סבב חדש 🔄';
-      el.spinHint.textContent = 'הסבב הושלם';
+      el.btnSpinLabel.textContent = dict.spinNewSession;
+      el.spinHint.textContent = dict.sessionDoneHint;
     } else if (wheelOptions.length === 1 && activeSession.picks.length > 0) {
       el.btnSpin.disabled = false;
       el.btnSpin.classList.add('spin-btn-finish');
-      el.btnSpinLabel.textContent = `השלם: ${nextStepLabel} ✨`;
-      el.spinHint.textContent = `נותר: ${wheelOptions[0].text}`;
+      el.btnSpinLabel.textContent = dict.spinFinish(nextStepLabel);
+      el.spinHint.textContent = dict.lastRemainingHint(wheelOptions[0].text);
     } else if (wheelOptions.length < 2) {
       el.btnSpin.disabled = true;
       el.btnSpin.classList.remove('spin-btn-finish');
-      el.btnSpinLabel.textContent = 'סובב! 🎲';
-      el.spinHint.textContent = 'הוסיפו לפחות 2 אפשרויות';
+      el.btnSpinLabel.textContent = dict.spinBtn;
+      el.spinHint.textContent = dict.needTwoOptions;
       el.spinHint.classList.add('warning');
     } else {
       el.btnSpin.disabled = false;
       el.btnSpin.classList.remove('spin-btn-finish');
       el.btnSpinLabel.textContent =
         activeSession.picks.length === 0 && labelStyle === 'numbers'
-          ? 'סובב! 🎲'
-          : `סובב ל-${nextStepLabel} 🎲`;
-      el.spinHint.textContent = `נותרו ${totalRemainingPicks} מתוך ${totalPlannedPicks}`;
+          ? dict.spinBtn
+          : dict.spinFor(nextStepLabel);
+      el.spinHint.textContent = dict.remainingOfTotal(totalRemainingPicks, totalPlannedPicks);
     }
     return;
   }
 
-  // Single pick mode ("זוכה אחד") — clean, zero clutter below CTA when ready!
   el.btnSpin.classList.remove('spin-btn-finish');
   if (wheelOptions.length < 2) {
     el.btnSpin.disabled = true;
-    el.btnSpinLabel.textContent = 'סובב! 🎲';
-    el.spinHint.textContent = 'הוסיפו לפחות 2 אפשרויות';
+    el.btnSpinLabel.textContent = dict.spinBtn;
+    el.spinHint.textContent = dict.needTwoOptions;
     el.spinHint.classList.add('warning');
   } else {
     el.btnSpin.disabled = false;
-    el.btnSpinLabel.textContent = 'סובב! 🎲';
+    el.btnSpinLabel.textContent = dict.spinBtn;
     el.spinHint.textContent = '';
   }
 }
 
 function renderOptionsPanel() {
-  const { mode, weightsEnabled } = store.state;
+  const dict = t();
+  const { mode, lang, weightsEnabled } = store.state;
   const bucket = store.getModeBucket();
   const { options, activeSession } = bucket;
   const labelStyle = activeSession.labelStyle || bucket.labelStyle || 'numbers';
@@ -470,7 +610,7 @@ function renderOptionsPanel() {
     const totalAll = store.isMultiPickWeightsActive()
       ? options.reduce((sum, o) => sum + (o.weight || 1), 0)
       : options.length;
-    el.optionsCounter.textContent = `נותרו ${totalRem} מתוך ${totalAll}`;
+    el.optionsCounter.textContent = dict.remainingOfTotal(totalRem, totalAll);
   } else {
     el.optionsCounter.textContent = `${options.length}`;
   }
@@ -487,17 +627,17 @@ function renderOptionsPanel() {
     const emptyLi = document.createElement('li');
     emptyLi.className = 'options-empty';
     if (mode === 'deductive' && options.length > 0) {
-      emptyLi.textContent = 'כל האפשרויות נבחרו בסבב הזה 🎉';
+      emptyLi.textContent = dict.emptyAllPickedMsg;
     } else {
       const msg = document.createElement('span');
-      msg.textContent = 'הרשימה ריקה';
+      msg.textContent = dict.emptyListMsg;
       const sampleBtn = document.createElement('button');
       sampleBtn.type = 'button';
       sampleBtn.className = 'text-btn';
-      sampleBtn.textContent = 'טען דוגמה מהירה ✨';
+      sampleBtn.textContent = dict.loadSampleBtn;
       sampleBtn.addEventListener('click', () => {
         store.loadSampleOptions();
-        showToast('נטענו אפשרויות לדוגמה');
+        showToast(t().toastSampleLoaded);
       });
       emptyLi.append(msg, sampleBtn);
     }
@@ -519,13 +659,12 @@ function renderOptionsPanel() {
         editInput.className = 'option-inline-input';
         editInput.value = opt.text;
         editInput.maxLength = 80;
-        editInput.setAttribute('aria-label', 'ערוך אפשרות');
 
         const commitEdit = () => {
           const val = editInput.value.trim();
           editingOptionId = null;
           if (!val) {
-            showToast('אי אפשר לשמור אפשרות ריקה');
+            showToast(t().toastEmptyEdit);
             render();
             return;
           }
@@ -556,7 +695,7 @@ function renderOptionsPanel() {
       textBtn.type = 'button';
       textBtn.className = 'option-text-btn';
       textBtn.textContent = opt.text;
-      textBtn.title = 'לחצו לעריכה';
+      textBtn.title = dict.editTooltip;
       textBtn.disabled = isSpinning;
       textBtn.addEventListener('click', () => {
         if (isSpinning) return;
@@ -576,12 +715,12 @@ function renderOptionsPanel() {
         wBtn.type = 'button';
         wBtn.className = `weight-pill-btn${baseW > 1 ? ' is-boosted' : ''}`;
         wBtn.textContent = showRemainingFraction ? `×${remW}/${baseW}` : `×${remW}`;
-        wBtn.title = 'לחצו לשינוי המשקל (×1 עד ×5)';
+        wBtn.title = dict.weightTooltip;
         wBtn.disabled = isSpinning;
         wBtn.addEventListener('click', () => {
           if (isSpinning) return;
           const next = store.cycleOptionWeight(opt.id);
-          showToast(`משקל "${opt.text}": ×${next}`);
+          showToast(t().toastWeightChanged(opt.text, next));
         });
         li.appendChild(wBtn);
       }
@@ -592,8 +731,7 @@ function renderOptionsPanel() {
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'item-icon-btn';
-      editBtn.title = 'ערוך';
-      editBtn.setAttribute('aria-label', `ערוך ${opt.text}`);
+      editBtn.title = dict.editBtnTitle;
       editBtn.disabled = isSpinning;
       editBtn.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
       editBtn.addEventListener('click', () => {
@@ -605,8 +743,7 @@ function renderOptionsPanel() {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'item-icon-btn delete-btn';
-      delBtn.title = 'מחק';
-      delBtn.setAttribute('aria-label', `מחק ${opt.text}`);
+      delBtn.title = dict.deleteBtnTitle;
       delBtn.disabled = isSpinning;
       delBtn.textContent = '✕';
       delBtn.addEventListener('click', () => {
@@ -620,7 +757,6 @@ function renderOptionsPanel() {
     });
   }
 
-  // Eliminated options in "עד האחרון" mode
   if (mode === 'deductive' && eliminatedOptions.length > 0) {
     el.eliminatedSection.classList.remove('hidden');
     el.eliminatedList.innerHTML = '';
@@ -645,7 +781,7 @@ function renderOptionsPanel() {
       stepTag.className = 'step-tag';
       stepTag.textContent =
         steps.length > 0
-          ? steps.map((s) => formatStepLabel(s, labelStyle, 'deductive')).join(', ')
+          ? steps.map((s) => formatStepLabel(s, labelStyle, 'deductive', lang)).join(', ')
           : '•';
 
       const txt = document.createElement('span');
@@ -656,12 +792,12 @@ function renderOptionsPanel() {
       const restoreBtn = document.createElement('button');
       restoreBtn.type = 'button';
       restoreBtn.className = 'text-btn';
-      restoreBtn.textContent = 'החזר';
+      restoreBtn.textContent = dict.restoreBtn;
       restoreBtn.disabled = isSpinning;
       restoreBtn.addEventListener('click', () => {
         if (isSpinning) return;
         store.restoreEliminatedOption(opt.id);
-        showToast(`"${opt.text}" הוחזר לגלגל`);
+        showToast(t().toastRestoredItem(opt.text));
       });
 
       li.append(stepTag, txt, restoreBtn);
@@ -673,40 +809,54 @@ function renderOptionsPanel() {
 }
 
 function renderSettingsModalContent() {
+  const dict = t();
   const { font, palette, weightsEnabled, weightsDecrementInDeductive, luckyNumber } = store.state;
+  const previewLang = pendingLang || store.state.lang;
+  const previewDict = getDict(previewLang);
 
+  // Language switcher buttons reflect pending selection without flipping whole UI until Save
+  el.btnLangHe.classList.toggle('is-selected', previewLang === 'he');
+  el.btnLangEn.classList.toggle('is-selected', previewLang === 'en');
+
+  // Font selector cards preview the exact fonts of previewLang (distinct Hebrew vs English sets!)
   el.fontOptionsGrid.innerHTML = '';
   Object.values(FONT_PRESETS).forEach((preset) => {
+    const fontCopy = previewDict.fonts[preset.id];
+    const fontCfg = getFontConfig(preset.id, previewLang);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `font-choice-card${font === preset.id ? ' is-selected' : ''}`;
+    btn.dir = previewDict.dir;
 
     const sampleTitle = document.createElement('span');
     sampleTitle.className = 'font-choice-sample';
-    sampleTitle.style.fontFamily = preset.canvasFont;
-    sampleTitle.textContent = preset.sampleTitle;
+    sampleTitle.style.fontFamily = fontCfg.canvasFont;
+    sampleTitle.style.fontSize = fontCfg.sampleSize;
+    sampleTitle.textContent = fontCopy.title;
 
     const sampleBody = document.createElement('span');
     sampleBody.className = 'font-choice-body';
-    sampleBody.style.fontFamily = preset.bodyFont;
-    sampleBody.textContent = preset.sampleBody;
+    sampleBody.style.fontFamily = fontCfg.bodyFont;
+    sampleBody.textContent = fontCopy.body;
 
     const tag = document.createElement('span');
     tag.className = 'font-choice-tag';
-    tag.style.fontFamily = preset.bodyFont;
-    tag.textContent = preset.name;
+    tag.style.fontFamily = fontCfg.bodyFont;
+    tag.textContent = fontCopy.name;
 
     btn.append(sampleTitle, sampleBody, tag);
     btn.addEventListener('click', () => {
       store.setFont(preset.id);
       renderSettingsModalContent();
-      showToast(`סגנון גופן: ${preset.name}`);
+      showToast(t().toastFontChanged(previewDict.fonts[preset.id].name));
     });
     el.fontOptionsGrid.appendChild(btn);
   });
 
+  // Palette selector cards
   el.paletteOptionsGrid.innerHTML = '';
   PALETTE_LIST.forEach((pal) => {
+    const palCopy = dict.palettes[pal.id] || pal;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `palette-choice-card${palette === pal.id ? ' is-selected' : ''}`;
@@ -718,15 +868,15 @@ function renderSettingsModalContent() {
 
     btn.innerHTML = `
       <div class="palette-choice-top">
-        <span class="palette-choice-name">${pal.name}</span>
-        <span class="palette-choice-desc">${pal.desc}</span>
+        <span class="palette-choice-name">${palCopy.name}</span>
+        <span class="palette-choice-desc">${palCopy.desc}</span>
       </div>
       <div class="palette-swatches">${dots}</div>
     `;
     btn.addEventListener('click', () => {
       store.setPalette(pal.id);
       renderSettingsModalContent();
-      showToast(`פלטת צבעים: ${pal.name}`);
+      showToast(t().toastPaletteChanged((t().palettes[pal.id] || pal).name));
     });
     el.paletteOptionsGrid.appendChild(btn);
   });
@@ -746,13 +896,14 @@ function renderSettingsModalContent() {
 }
 
 function renderSavedWheelsModalList() {
+  const dict = t();
   const { savedWheels } = store.state;
   el.savedWheelsList.innerHTML = '';
 
   if (savedWheels.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'saved-wheel-empty';
-    empty.textContent = 'עדיין אין גלגלים שמורים משלך.';
+    empty.textContent = dict.savedEmpty;
     el.savedWheelsList.appendChild(empty);
     return;
   }
@@ -770,7 +921,7 @@ function renderSavedWheelsModalList() {
 
     const sub = document.createElement('span');
     sub.className = 'saved-wheel-sub';
-    sub.textContent = `${getModeLabel(w.mode)} • ${w.options.length} אפשרויות`;
+    sub.textContent = `${getModeLabel(w.mode)} • ${dict.optionsCount(w.options.length)}`;
 
     meta.append(name, sub);
 
@@ -780,17 +931,16 @@ function renderSavedWheelsModalList() {
     const loadBtn = document.createElement('button');
     loadBtn.type = 'button';
     loadBtn.className = 'text-btn';
-    loadBtn.textContent = 'טען';
+    loadBtn.textContent = dict.loadBtn;
     loadBtn.addEventListener('click', () => {
       store.loadSavedOrTemplate(w.id);
       closeSaveWheelModal();
-      showToast(`נטען "${w.name}"`);
+      showToast(t().toastPresetLoaded(w.name));
     });
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'item-icon-btn delete-btn';
-    delBtn.title = 'מחק גלגל שמור';
     delBtn.textContent = '✕';
     delBtn.addEventListener('click', () => {
       store.deleteSavedWheel(w.id);
@@ -804,9 +954,7 @@ function renderSavedWheelsModalList() {
 }
 
 function renderHistoryBadge() {
-  const activeCount =
-    (store.state.modes.single.activeSession.picks.length > 0 ? 1 : 0) +
-    (store.state.modes.deductive.activeSession.picks.length > 0 ? 1 : 0);
+  const activeCount = store.state.modes.deductive.activeSession.picks.length > 0 ? 1 : 0;
   const totalSessions = store.state.history.length + activeCount;
 
   if (totalSessions > 0) {
@@ -818,11 +966,11 @@ function renderHistoryBadge() {
 }
 
 function renderHistoryDrawer() {
+  const dict = t();
   const { history } = store.state;
-  const activeSessions = [
-    store.state.modes.single.activeSession,
-    store.state.modes.deductive.activeSession,
-  ].filter((s) => s.picks.length > 0);
+  const activeSessions = [store.state.modes.deductive.activeSession].filter(
+    (s) => s.picks.length > 0
+  );
 
   el.historyContent.innerHTML = '';
 
@@ -833,7 +981,7 @@ function renderHistoryDrawer() {
   if (!hasActive && !hasPast) {
     const empty = document.createElement('div');
     empty.className = 'history-empty';
-    empty.innerHTML = 'אין עדיין סבבים בהיסטוריה.<br/>סובבו את הגלגל כדי להתחיל!';
+    empty.innerHTML = dict.historyEmptyHtml;
     el.historyContent.appendChild(empty);
     return;
   }
@@ -841,7 +989,7 @@ function renderHistoryDrawer() {
   if (hasActive) {
     const label = document.createElement('div');
     label.className = 'history-section-label';
-    label.textContent = activeSessions.length > 1 ? 'סבבים פעילים כרגע' : 'הסבב הפעיל כרגע';
+    label.textContent = activeSessions.length > 1 ? dict.historyActiveMany : dict.historyActiveOne;
     el.historyContent.appendChild(label);
 
     activeSessions.forEach((sess) => {
@@ -852,7 +1000,7 @@ function renderHistoryDrawer() {
   if (hasPast) {
     const label = document.createElement('div');
     label.className = 'history-section-label';
-    label.textContent = `סבבים קודמים (${history.length})`;
+    label.textContent = dict.historyPast(history.length);
     el.historyContent.appendChild(label);
 
     history.forEach((session) => {
@@ -862,6 +1010,8 @@ function renderHistoryDrawer() {
 }
 
 function buildSessionCard(session, isActive) {
+  const dict = t();
+  const lang = store.state.lang;
   const card = document.createElement('article');
   card.className = `history-card${isActive ? ' is-active' : ''}`;
   const labelStyle = session.labelStyle || 'numbers';
@@ -875,7 +1025,7 @@ function buildSessionCard(session, isActive) {
   if (isActive) {
     const livePill = document.createElement('span');
     livePill.className = 'mode-pill is-live';
-    livePill.textContent = session.completed ? 'הושלם' : 'פעיל עכשיו';
+    livePill.textContent = session.completed ? dict.historyDonePill : dict.historyLiveNow;
     tags.appendChild(livePill);
   }
 
@@ -898,7 +1048,7 @@ function buildSessionCard(session, isActive) {
 
     const num = document.createElement('span');
     num.className = 'pick-chip-num';
-    num.textContent = `${formatStepLabel(idx + 1, labelStyle, session.mode)}:`;
+    num.textContent = `${formatStepLabel(idx + 1, labelStyle, session.mode, lang)}:`;
 
     const dot = document.createElement('span');
     dot.className = 'pick-chip-dot';
@@ -917,7 +1067,7 @@ function buildSessionCard(session, isActive) {
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
   copyBtn.className = 'text-btn';
-  copyBtn.textContent = 'העתק';
+  copyBtn.textContent = dict.copy;
   copyBtn.addEventListener('click', () => {
     copyText(formatPicksForClipboard(session.picks, session.mode, labelStyle));
   });
@@ -927,12 +1077,12 @@ function buildSessionCard(session, isActive) {
     const finishBtn = document.createElement('button');
     finishBtn.type = 'button';
     finishBtn.className = 'pill-btn-secondary';
-    finishBtn.textContent = 'סגור סבב';
+    finishBtn.textContent = dict.historyFinishSession;
     finishBtn.disabled = isSpinning;
     finishBtn.addEventListener('click', () => {
       if (isSpinning) return;
       store.startNewSession(session.mode);
-      showToast('הסבב נשמר בהיסטוריה');
+      showToast(t().toastSessionSaved);
     });
     actions.appendChild(finishBtn);
   } else {
@@ -940,13 +1090,13 @@ function buildSessionCard(session, isActive) {
       const loadBtn = document.createElement('button');
       loadBtn.type = 'button';
       loadBtn.className = 'text-btn';
-      loadBtn.textContent = 'טען לגלגל';
+      loadBtn.textContent = dict.historyLoadToWheel;
       loadBtn.disabled = isSpinning;
       loadBtn.addEventListener('click', () => {
         if (isSpinning) return;
         store.loadFromHistory(session.id);
         closeHistoryDrawer();
-        showToast('האפשרויות נטענו לגלגל');
+        showToast(t().toastHistoryLoaded);
       });
       actions.appendChild(loadBtn);
     }
@@ -954,7 +1104,6 @@ function buildSessionCard(session, isActive) {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'item-icon-btn delete-btn';
-    delBtn.title = 'מחק סבב';
     delBtn.textContent = '✕';
     delBtn.addEventListener('click', () => {
       store.deleteHistorySession(session.id);
@@ -967,13 +1116,16 @@ function buildSessionCard(session, isActive) {
 }
 
 function render() {
-  renderAppearanceAndSound();
+  renderLanguageAndAppearance();
   renderModeToggle();
   renderPresetSelect();
   renderSessionStrip();
   renderStageAndSpinButton();
   renderOptionsPanel();
   renderHistoryBadge();
+  if (!el.settingsModal.classList.contains('hidden')) {
+    renderSettingsModalContent();
+  }
   if (!el.historyDrawer.classList.contains('hidden')) {
     renderHistoryDrawer();
   }
@@ -982,12 +1134,13 @@ function render() {
 // ---------- Spin & Modals Flow ----------
 
 function openWinnerModal(winner, meta) {
-  const { mode } = store.state;
+  const dict = t();
+  const { mode, lang } = store.state;
   const bucket = store.getModeBucket();
   const { activeSession } = bucket;
   const labelStyle = activeSession.labelStyle || bucket.labelStyle || 'numbers';
-  const currentStepLabel = formatStepLabel(meta.pick.step, labelStyle, mode);
-  const nextStepLabel = formatStepLabel(meta.pick.step + 1, labelStyle, mode);
+  const currentStepLabel = formatStepLabel(meta.pick.step, labelStyle, mode, lang);
+  const nextStepLabel = formatStepLabel(meta.pick.step + 1, labelStyle, mode, lang);
 
   const isLucky = Boolean(meta.luckyHit && meta.luckyHit.hit);
   el.winnerCard.classList.toggle('is-lucky-hit', isLucky);
@@ -1008,51 +1161,48 @@ function openWinnerModal(winner, meta) {
 
   if (mode === 'deductive') {
     if (meta.completedSession) {
-      el.winnerStepBadge.textContent = `🎉 ${currentStepLabel} — הסבב הושלם!`;
-      el.winnerSubtext.textContent = 'הסדר המלא:';
+      el.winnerStepBadge.textContent = dict.winnerDeductiveDone(currentStepLabel);
+      el.winnerSubtext.textContent = dict.winnerFullOrder;
       el.winnerSubtext.classList.remove('hidden');
 
       el.winnerSummaryBox.classList.remove('hidden');
       activeSession.picks.forEach((p, idx) => {
         const row = document.createElement('div');
         row.className = 'winner-summary-row';
-        const lbl = formatStepLabel(idx + 1, labelStyle, 'deductive');
+        const lbl = formatStepLabel(idx + 1, labelStyle, 'deductive', lang);
         row.innerHTML = `<span class="pick-chip-num"></span><span class="pick-chip-dot" style="background:${p.color}"></span><span></span>`;
         row.firstElementChild.textContent = `${lbl}:`;
         row.lastElementChild.textContent = p.text;
         el.winnerSummaryBox.appendChild(row);
       });
 
-      el.btnWinnerPrimary.textContent = 'התחל סבב חדש 🔄';
+      el.btnWinnerPrimary.textContent = dict.spinNewSession;
       winnerPrimaryAction = 'new-session';
       el.btnWinnerCopy.classList.remove('hidden');
     } else if (meta.remainingUniqueCount === 1) {
-      el.winnerStepBadge.textContent = `📋 ${currentStepLabel}`;
+      el.winnerStepBadge.textContent = dict.winnerDeductiveStep(currentStepLabel);
       el.winnerSubtext.textContent =
         meta.remainingCount === 1
-          ? 'נותרה אפשרות אחרונה'
-          : `נותרו עוד ${meta.remainingCount}`;
+          ? dict.winnerLastOne
+          : dict.winnerRemaining(meta.remainingCount);
       el.winnerSubtext.classList.remove('hidden');
-      el.btnWinnerPrimary.textContent = `השלם: ${nextStepLabel} ✨`;
+      el.btnWinnerPrimary.textContent = dict.spinFinish(nextStepLabel);
       winnerPrimaryAction = 'spin-again';
     } else {
-      el.winnerStepBadge.textContent = `📋 ${currentStepLabel}`;
+      el.winnerStepBadge.textContent = dict.winnerDeductiveStep(currentStepLabel);
       el.winnerSubtext.textContent =
         meta.remainingForOption > 0
-          ? `נשאר עוד ×${meta.remainingForOption} • נותרו עוד ${meta.remainingCount}`
-          : `נותרו עוד ${meta.remainingCount}`;
+          ? dict.winnerRemainingWithWeight(meta.remainingForOption, meta.remainingCount)
+          : dict.winnerRemaining(meta.remainingCount);
       el.winnerSubtext.classList.remove('hidden');
-      el.btnWinnerPrimary.textContent = `סובב ל-${nextStepLabel} 🎲`;
+      el.btnWinnerPrimary.textContent = dict.spinFor(nextStepLabel);
       winnerPrimaryAction = 'spin-again';
     }
   } else {
-    el.winnerStepBadge.textContent =
-      activeSession.picks.length > 1
-        ? `🎉 סגרנו! (#${meta.pick.step})`
-        : '🎉 סגרנו על זה!';
+    el.winnerStepBadge.textContent = dict.winnerSingleFirst;
     el.winnerSubtext.textContent = '';
     el.winnerSubtext.classList.add('hidden');
-    el.btnWinnerPrimary.textContent = 'סובב שוב 🎲';
+    el.btnWinnerPrimary.textContent = dict.winnerSpinAgain;
     winnerPrimaryAction = 'spin-again';
   }
 
@@ -1078,6 +1228,7 @@ function celebrateWinner(winner, meta, paletteColors) {
 async function handleSpinAction(gestureOpts = {}) {
   if (isSpinning) return;
 
+  const dict = t();
   const { mode, palette } = store.state;
   const { activeSession } = store.getModeBucket();
   const wheelOptions = store.getWheelOptions();
@@ -1085,7 +1236,7 @@ async function handleSpinAction(gestureOpts = {}) {
 
   if (mode === 'deductive' && wheelOptions.length === 0 && activeSession.picks.length > 0) {
     const { archived } = store.startNewSession();
-    if (archived) showToast('הסבב נשמר בהיסטוריה וכל האפשרויות חזרו');
+    if (archived) showToast(dict.toastSessionRefilled);
     return;
   }
 
@@ -1098,7 +1249,7 @@ async function handleSpinAction(gestureOpts = {}) {
   }
 
   if (wheelOptions.length < 2) {
-    showToast('יש להוסיף לפחות 2 אפשרויות');
+    showToast(dict.needTwoOptions);
     el.optionInput.focus();
     return;
   }
@@ -1139,12 +1290,53 @@ async function handleSpinAction(gestureOpts = {}) {
 
 // Modals & Drawers
 function openSettingsModal() {
+  pendingLang = store.state.lang;
   renderSettingsModalContent();
   el.settingsModal.classList.remove('hidden');
 }
 
 function closeSettingsModal() {
+  pendingLang = store.state.lang;
   el.settingsModal.classList.add('hidden');
+}
+
+function switchLanguageWithTransition(targetLang) {
+  if (isSwitchingLang || targetLang === store.state.lang) return;
+  isSwitchingLang = true;
+
+  const currentDict = t();
+  el.langOverlayText.textContent =
+    targetLang === 'en' ? currentDict.switchingToEn : currentDict.switchingToHe;
+  el.langOverlay.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    el.langOverlay.classList.add('is-visible');
+  });
+
+  window.setTimeout(() => {
+    store.setLang(targetLang);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        wheel.draw();
+        drum.draw();
+      });
+    }
+  }, 550);
+
+  window.setTimeout(() => {
+    el.langOverlay.classList.remove('is-visible');
+    window.setTimeout(() => {
+      el.langOverlay.classList.add('hidden');
+      isSwitchingLang = false;
+    }, 260);
+  }, 1250);
+}
+
+function saveAndCloseSettings() {
+  const chosenLang = pendingLang;
+  el.settingsModal.classList.add('hidden');
+  if (chosenLang !== store.state.lang) {
+    switchLanguageWithTransition(chosenLang);
+  }
 }
 
 function openSaveWheelModal() {
@@ -1160,12 +1352,13 @@ function closeSaveWheelModal() {
 }
 
 function updateBulkCount() {
+  const dict = t();
   const lines = el.bulkTextarea.value
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter(Boolean);
   el.bulkLineCount.textContent =
-    lines.length === 1 ? 'אפשרות 1 זוהתה' : `${lines.length} אפשרויות זוהו`;
+    lines.length === 1 ? dict.bulkLineOne : dict.bulkLineMany(lines.length);
 }
 
 function openBulkModal() {
@@ -1230,7 +1423,7 @@ el.presetSelect.addEventListener('change', () => {
   if (!id || isSpinning) return;
   const loaded = store.loadSavedOrTemplate(id);
   el.presetSelect.value = '';
-  if (loaded) showToast(`נטען: ${loaded.name}`);
+  if (loaded) showToast(t().toastPresetLoaded(loaded.name));
 });
 
 el.btnSaveWheel.addEventListener('click', openSaveWheelModal);
@@ -1241,30 +1434,31 @@ el.saveWheelModal.addEventListener('click', (e) => {
 el.saveWheelForm.addEventListener('submit', (e) => {
   e.preventDefault();
   if (store.getModeBucket().options.length === 0) {
-    showToast('הוסיפו לפחות אפשרות אחת לפני ששומרים');
+    showToast(t().toastNeedOptionToSave);
     return;
   }
   const saved = store.saveCurrentWheel(el.saveWheelInput.value);
   if (!saved) {
-    showToast('הכניסו שם לגלגל השמור');
+    showToast(t().toastNeedWheelName);
     return;
   }
   el.saveWheelInput.value = '';
   renderSavedWheelsModalList();
-  showToast(`"${saved.name}" נשמר! ⭐`);
+  showToast(t().toastWheelSaved(saved.name));
 });
 
 el.btnShareWheel.addEventListener('click', async () => {
+  const dict = t();
   if (store.getModeBucket().options.length === 0) {
-    showToast('הרשימה ריקה');
+    showToast(dict.toastEmptyShare);
     return;
   }
   const url = store.buildShareUrl();
   if (navigator.share) {
     try {
       await navigator.share({
-        title: 'סובב ונסגור 🎯',
-        text: 'בואו נסובב את הגלגל ונסגור עניין:',
+        title: `${dict.appTitle} 🎯`,
+        text: dict.shareText,
         url,
       });
       return;
@@ -1272,27 +1466,37 @@ el.btnShareWheel.addEventListener('click', async () => {
       // Fall back to clipboard copy
     }
   }
-  copyText(url, 'קישור לגלגל הועתק! 🔗');
+  copyText(url, dict.toastLinkCopied);
 });
 
 // Settings Modal
 el.btnSettings.addEventListener('click', openSettingsModal);
 el.btnSettingsClose.addEventListener('click', closeSettingsModal);
-el.btnSettingsDone.addEventListener('click', closeSettingsModal);
+el.btnSettingsDone.addEventListener('click', saveAndCloseSettings);
 el.settingsModal.addEventListener('click', (e) => {
   if (e.target === el.settingsModal) closeSettingsModal();
 });
+
+el.btnLangHe.addEventListener('click', () => {
+  pendingLang = 'he';
+  renderSettingsModalContent();
+});
+el.btnLangEn.addEventListener('click', () => {
+  pendingLang = 'en';
+  renderSettingsModalContent();
+});
+
 el.toggleWeights.addEventListener('click', () => {
   const next = !store.state.weightsEnabled;
   store.setWeightsEnabled(next);
   renderSettingsModalContent();
-  showToast(next ? 'מצב משקלים הופעל ⚖️' : 'מצב משקלים כובה');
+  showToast(next ? t().toastWeightsOn : t().toastWeightsOff);
 });
 el.toggleWeightsDeductive.addEventListener('click', () => {
   const next = !store.state.weightsDecrementInDeductive;
   store.setWeightsDecrementInDeductive(next);
   renderSettingsModalContent();
-  showToast(next ? 'בחירה חוזרת לפי משקל הופעלה' : 'בחירה חוזרת כובתה');
+  showToast(next ? t().toastWeightsDeductiveOn : t().toastWeightsDeductiveOff);
 });
 el.luckyNumberInput.addEventListener('input', () => {
   const digitsOnly = el.luckyNumberInput.value.replace(/\D/g, '').slice(0, 6);
@@ -1306,7 +1510,7 @@ el.btnLuckyClear.addEventListener('click', () => {
   store.setLuckyNumber(null);
   el.luckyNumberInput.value = '';
   el.btnLuckyClear.classList.add('hidden');
-  showToast('מספר המזל נוקה');
+  showToast(t().toastLuckyCleared);
 });
 
 // Theme & Sound
@@ -1317,7 +1521,7 @@ el.btnSound.addEventListener('click', () => {
     feedbackService.ensureContext();
     feedbackService.playTick(0.95);
   }
-  showToast(store.state.soundEnabled ? 'הצלילים הופעלו 🔊' : 'הצלילים הושתקו 🔇');
+  showToast(store.state.soundEnabled ? t().toastSoundOn : t().toastSoundOff);
 });
 
 // Active Session Controls
@@ -1327,8 +1531,8 @@ el.btnUndoPick.addEventListener('click', () => {
   if (undone) {
     showToast(
       store.state.mode === 'deductive'
-        ? `"${undone.text}" הוחזר לגלגל ↩`
-        : `בוטלה הבחירה "${undone.text}" ↩`
+        ? t().toastUndoneDeductive(undone.text)
+        : t().toastUndoneSingle(undone.text)
     );
   }
 });
@@ -1336,13 +1540,13 @@ el.btnUndoPick.addEventListener('click', () => {
 el.btnNewSession.addEventListener('click', () => {
   if (isSpinning) return;
   const { archived } = store.startNewSession();
-  if (archived) showToast('הסבב נשמר בהיסטוריה');
+  if (archived) showToast(t().toastSessionSaved);
 });
 
 el.btnRestoreAll.addEventListener('click', () => {
   if (isSpinning) return;
   const { archived } = store.startNewSession();
-  if (archived) showToast('הסבב נשמר והגלגל התמלא מחדש');
+  if (archived) showToast(t().toastSessionRefilled);
 });
 
 el.btnCopyActive.addEventListener('click', () => {
@@ -1359,7 +1563,7 @@ el.addForm.addEventListener('submit', (e) => {
   if (isSpinning) return;
   const added = store.addOption(el.optionInput.value);
   if (!added) {
-    showToast('הקלידו אפשרות לפני ההוספה');
+    showToast(t().toastEmptyAdd);
     el.optionInput.focus();
     return;
   }
@@ -1375,7 +1579,7 @@ el.optionInput.addEventListener('paste', (e) => {
     const count = store.addMultipleOptions(pasted, false);
     if (count > 0) {
       el.optionInput.value = '';
-      showToast(count === 1 ? 'נוספה אפשרות אחת' : `נוספו ${count} אפשרויות!`);
+      showToast(count === 1 ? t().toastAddedOne : t().toastAddedMany(count));
     }
   }
 });
@@ -1385,15 +1589,11 @@ el.btnShuffle.addEventListener('click', () => {
   if (store.shuffleCurrentOptions()) {
     const lucky = store.state.luckyNumber;
     if (lucky !== null && lucky !== undefined) {
-      const quips = [
-        `עורבב בקארמה של ${lucky} 🔮`,
-        `פיזרנו אבקת מזל של ${lucky} על הגלגל ✨`,
-        `עורבב לפי תדר ${lucky} 🍀`,
-      ];
+      const quips = t().luckyShuffleQuips(lucky);
       showToast(quips[shuffleQuipIndex % quips.length]);
       shuffleQuipIndex += 1;
     } else {
-      showToast('הסדר עורבב 🔀');
+      showToast(t().toastShuffled);
     }
   }
 });
@@ -1401,7 +1601,7 @@ el.btnShuffle.addEventListener('click', () => {
 el.btnClearAll.addEventListener('click', () => {
   if (isSpinning) return;
   const { archived } = store.clearCurrentOptions();
-  showToast(archived ? 'הרשימה נוקתה (הסבב נשמר בהיסטוריה)' : 'הרשימה נוקתה');
+  showToast(archived ? t().toastClearedArchived : t().toastCleared);
 });
 
 // Bulk Paste Modal
@@ -1415,21 +1615,21 @@ el.bulkTextarea.addEventListener('input', updateBulkCount);
 el.btnBulkAppend.addEventListener('click', () => {
   const count = store.addMultipleOptions(el.bulkTextarea.value, false);
   if (count === 0) {
-    showToast('לא נמצאו אפשרויות');
+    showToast(t().toastNoOptionsFound);
     return;
   }
   closeBulkModal();
-  showToast(count === 1 ? 'נוספה אפשרות אחת' : `נוספו ${count} אפשרויות!`);
+  showToast(count === 1 ? t().toastAddedOne : t().toastAddedMany(count));
 });
 
 el.btnBulkReplace.addEventListener('click', () => {
   const count = store.addMultipleOptions(el.bulkTextarea.value, true);
   if (count === 0) {
-    showToast('הדביקו לפחות אפשרות אחת');
+    showToast(t().toastNeedOneReplace);
     return;
   }
   closeBulkModal();
-  showToast(`הרשימה הוחלפה ב-${count} אפשרויות!`);
+  showToast(t().toastReplacedMany(count));
 });
 
 // Winner Modal
@@ -1447,13 +1647,13 @@ el.btnWinnerCopy.addEventListener('click', () => {
 el.btnWinnerUndo.addEventListener('click', () => {
   closeWinnerModal();
   const undone = store.undoLastPick();
-  if (undone) showToast(`"${undone.text}" הוחזר לגלגל ↩`);
+  if (undone) showToast(t().toastUndoneDeductive(undone.text));
 });
 el.btnWinnerPrimary.addEventListener('click', () => {
   closeWinnerModal();
   if (winnerPrimaryAction === 'new-session') {
     const { archived } = store.startNewSession();
-    if (archived) showToast('הסבב נשמר והגלגל התמלא מחדש');
+    if (archived) showToast(t().toastSessionRefilled);
   } else {
     handleSpinAction();
   }
@@ -1465,7 +1665,7 @@ el.btnHistoryClose.addEventListener('click', closeHistoryDrawer);
 el.historyOverlay.addEventListener('click', closeHistoryDrawer);
 el.btnClearHistory.addEventListener('click', () => {
   store.clearHistory();
-  showToast('ההיסטוריה נוקתה');
+  showToast(t().toastHistoryCleared);
 });
 
 // Keyboard shortcuts
@@ -1521,7 +1721,7 @@ function checkIncomingShareLink() {
   const encoded = hash.slice('#share='.length);
   if (store.applySharedPayload(encoded)) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    showToast('נטען גלגל משותף! 🎉');
+    showToast(t().toastSharedLoaded);
   }
 }
 
@@ -1550,7 +1750,7 @@ el.btnInstall.addEventListener('click', async () => {
 
 window.addEventListener('appinstalled', () => {
   el.btnInstall.classList.add('hidden');
-  showToast('האפליקציה הותקנה בהצלחה! 🎉');
+  showToast(t().toastInstalled);
 });
 
 // Boot

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sovev-venisgor-v8';
+const CACHE_NAME = 'sovev-venisgor-v11';
 
 const APP_ASSETS = [
   './',
@@ -17,9 +17,13 @@ const APP_ASSETS = [
   './fonts/playpen-latin.woff2',
   './fonts/heebo-hebrew.woff2',
   './fonts/heebo-latin.woff2',
+  './fonts/spacegrotesk-latin.woff2',
+  './fonts/caveat-latin.woff2',
+  './fonts/dmsans-latin.woff2',
   './src/styles.css',
   './src/main.js',
   './src/core/palette.js',
+  './src/core/i18n.js',
   './src/core/wheelEngine.js',
   './src/core/sessionStore.js',
   './src/services/storage.js',

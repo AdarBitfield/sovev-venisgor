@@ -47,11 +47,17 @@ export class DrumReelRenderer {
     this.width = 420;
     this.height = 190;
     this.theme = 'light';
+    this.dir = 'rtl';
     this.fontFamily = "'FredokaLocal', system-ui, sans-serif";
   }
 
   setTheme(theme) {
     this.theme = theme;
+    this.draw();
+  }
+
+  setDirection(dir) {
+    this.dir = dir === 'ltr' ? 'ltr' : 'rtl';
     this.draw();
   }
 
@@ -242,7 +248,7 @@ export class DrumReelRenderer {
 
       const textColor = getContrastTextColor(opt.color);
       ctx.fillStyle = textColor;
-      ctx.direction = 'rtl';
+      ctx.direction = this.dir;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 

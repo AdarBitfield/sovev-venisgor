@@ -39,11 +39,17 @@ export class WheelRenderer {
     this.rafId = 0;
     this.logicalSize = 360;
     this.theme = 'light';
+    this.dir = 'rtl';
     this.fontFamily = "'FredokaLocal', system-ui, sans-serif";
   }
 
   setTheme(theme) {
     this.theme = theme;
+    this.draw();
+  }
+
+  setDirection(dir) {
+    this.dir = dir === 'ltr' ? 'ltr' : 'rtl';
     this.draw();
   }
 
@@ -271,7 +277,7 @@ export class WheelRenderer {
       ctx.fillStyle = textColor;
       ctx.font = `700 ${fontSize}px ${this.fontFamily}`;
       ctx.textBaseline = 'middle';
-      ctx.direction = 'rtl';
+      ctx.direction = this.dir;
 
       const normMid = normalizeAngle(midAngle);
       const isLeftHalf = normMid > Math.PI / 2 && normMid < (3 * Math.PI) / 2;

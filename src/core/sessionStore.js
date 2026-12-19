@@ -1,11 +1,11 @@
 import {
   COLOR_PALETTES,
-  buildNonAdjacentColors,
   buildNonAdjacentSlots,
   getPaletteColors,
   pickStableNextSlot,
   resolveStableNonAdjacentColors,
 } from './palette.js';
+import { detectInitialLang, getDict } from './i18n.js';
 import { storageService } from '../services/storage.js';
 
 const MAX_HISTORY_SESSIONS = 40;
@@ -14,29 +14,54 @@ const MAX_SAVED_WHEELS = 20;
 export const FONT_PRESETS = {
   fredoka: {
     id: 'fredoka',
-    name: 'עגול ושמח',
-    sampleTitle: 'סובב ונסגור',
-    sampleBody: 'כי למי יש כוח להחליט',
-    canvasFont: "'FredokaLocal', system-ui, sans-serif",
-    bodyFont: "'AssistantLocal', system-ui, sans-serif",
+    he: {
+      canvasFont: "'FredokaLocal', system-ui, sans-serif",
+      bodyFont: "'AssistantLocal', system-ui, sans-serif",
+      sampleSize: '1.18rem',
+    },
+    en: {
+      canvasFont: "'FredokaLocal', system-ui, sans-serif",
+      bodyFont: "'DMSansLocal', system-ui, sans-serif",
+      sampleSize: '1.18rem',
+    },
   },
   rubik: {
     id: 'rubik',
-    name: 'נקי ומודרני',
-    sampleTitle: 'סובב ונסגור',
-    sampleBody: 'כי למי יש כוח להחליט',
-    canvasFont: "'RubikLocal', system-ui, sans-serif",
-    bodyFont: "'RubikLocal', system-ui, sans-serif",
+    he: {
+      canvasFont: "'RubikLocal', system-ui, sans-serif",
+      bodyFont: "'RubikLocal', system-ui, sans-serif",
+      sampleSize: '1.18rem',
+    },
+    en: {
+      canvasFont: "'SpaceGroteskLocal', system-ui, sans-serif",
+      bodyFont: "'DMSansLocal', system-ui, sans-serif",
+      sampleSize: '1.14rem',
+    },
   },
   playpen: {
     id: 'playpen',
-    name: 'כתב יד כיפי',
-    sampleTitle: 'סובב ונסגור',
-    sampleBody: 'כי למי יש כוח להחליט',
-    canvasFont: "'PlaypenLocal', system-ui, sans-serif",
-    bodyFont: "'HeeboLocal', system-ui, sans-serif",
+    he: {
+      canvasFont: "'PlaypenLocal', system-ui, sans-serif",
+      bodyFont: "'HeeboLocal', system-ui, sans-serif",
+      sampleSize: '1.18rem',
+    },
+    en: {
+      canvasFont: "'CaveatLocal', cursive, system-ui, sans-serif",
+      bodyFont: "'DMSansLocal', system-ui, sans-serif",
+      sampleSize: '1.42rem',
+    },
   },
 };
+
+/**
+ * Returns the language-appropriate font families for a preset ID ('fredoka' | 'rubik' | 'playpen').
+ * @param {string} fontId
+ * @param {'he' | 'en'} [lang='he']
+ */
+export function getFontConfig(fontId, lang = 'he') {
+  const preset = FONT_PRESETS[fontId] || FONT_PRESETS.fredoka;
+  return lang === 'en' ? preset.en : preset.he;
+}
 
 export const STEP_LABEL_MODES = {
   numbers: { id: 'numbers', name: '#1' },
@@ -54,20 +79,18 @@ const HEBREW_WEEKDAYS = [
   'שבת',
 ];
 
-export function formatStepLabel(step, labelStyle = 'numbers', mode = 'single') {
+export function formatStepLabel(step, labelStyle = 'numbers', mode = 'single', lang = 'he') {
   if (mode !== 'deductive' || labelStyle === 'numbers') {
     return `#${step}`;
   }
+  const dict = getDict(lang);
   if (labelStyle === 'weekdays') {
-    const day = HEBREW_WEEKDAYS[(step - 1) % 7];
+    const day = dict.weekdays[(step - 1) % 7];
     const weekNum = Math.floor((step - 1) / 7) + 1;
-    return weekNum === 1 ? day : `${day} (שבוע ${weekNum})`;
+    return weekNum === 1 ? day : dict.weekdayWeekSuffix(day, weekNum);
   }
   if (labelStyle === 'ranks') {
-    if (step === 1) return '🥇 מקום 1';
-    if (step === 2) return '🥈 מקום 2';
-    if (step === 3) return '🥉 מקום 3';
-    return `מקום ${step}`;
+    return dict.rankLabel(step);
   }
   return `#${step}`;
 }
@@ -86,7 +109,7 @@ function digitalRoot(n) {
  * Evaluates whether the current spin triggered a special "Lucky Number" Easter Egg!
  * Works meaningfully for small (7), medium (27), and large (777, 1995) lucky numbers alike.
  * @param {number | null} luckyNumber
- * @param {{ totalSpins: number, winnerPosition: number, now?: Date }} ctx
+ * @param {{ totalSpins: number, winnerPosition: number, lang?: 'he' | 'en', now?: Date }} ctx
  * @returns {{ hit: boolean, message: string } | null}
  */
 export function evaluateLuckyHit(luckyNumber, ctx) {
@@ -94,98 +117,40 @@ export function evaluateLuckyHit(luckyNumber, ctx) {
     return null;
   }
 
+  const dict = getDict(ctx.lang || 'he');
   const num = Math.floor(luckyNumber);
   const now = ctx.now || new Date();
   const minute = now.getMinutes();
-  const timeStr = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  const timeStr = now.toLocaleTimeString(dict.locale, { hour: '2-digit', minute: '2-digit' });
 
-  // 1. Lifetime spin count hit (e.g. Spin #27, #54, #81...)
   if (num > 0 && ctx.totalSpins > 0 && ctx.totalSpins % num === 0) {
-    return {
-      hit: true,
-      message: `🍀 סיבוב #${ctx.totalSpins}! מספר המזל ${num} התעורר — היקום חתם על זה!`,
-    };
+    return { hit: true, message: dict.luckySpinMultiple(ctx.totalSpins, num) };
   }
 
-  // 2. Exact clock minute match (works for any lucky number 0..59, e.g. 11:27!)
   if (num <= 59 && minute === num) {
-    return {
-      hit: true,
-      message: `🍀 בדיוק ב-${timeStr}! מספר המזל ${num} הופיע בשעון — אישור קוסמי סופי!`,
-    };
+    return { hit: true, message: dict.luckyMinute(timeStr, num) };
   }
 
-  // 3. Exact 1-based position match on wheel/drum (works for #7 or #27 in 25+ drum!)
   if (num >= 1 && ctx.winnerPosition === num) {
-    return {
-      hit: true,
-      message: `🍀 גם פריט #${ctx.winnerPosition} וגם מספר המזל שלך (${num}) — צירוף מקרים מהשמיים!`,
-    };
+    return { hit: true, message: dict.luckyPosition(ctx.winnerPosition, num) };
   }
 
-  // 4. Large lucky numbers (>= 60): clock minute matches (num % 60) OR digital root on every 5th spin
   if (num >= 60) {
     if (minute === num % 60) {
-      return {
-        hit: true,
-        message: `🍀 תדר המספר ${num} התחבר בדיוק ב-${timeStr} — התוצאה מאושרת קוסמית!`,
-      };
+      return { hit: true, message: dict.luckyLargeMinute(num, timeStr) };
     }
     const root = digitalRoot(num);
     if (ctx.winnerPosition === root && ctx.totalSpins % 5 === 0) {
-      return {
-        hit: true,
-        message: `🍀 צמצום המזל של ${num} הוא ${root} — והפריט #${root} ניצח!`,
-      };
+      return { hit: true, message: dict.luckyDigitalRoot(num, root) };
     }
   }
 
   return null;
 }
 
-export const BUILTIN_TEMPLATES = [
-  {
-    id: 'tpl_food',
-    name: '🍕 מה אוכלים הערב?',
-    mode: 'single',
-    labelStyle: 'numbers',
-    options: ['פיצה 🍕', 'סושי 🍣', 'המבורגר 🍔', 'סלט 🥗', 'פסטה 🍝', 'מוקפץ 🍜'],
-  },
-  {
-    id: 'tpl_week_dinners',
-    name: '📅 7 ארוחות השבוע',
-    mode: 'deductive',
-    labelStyle: 'weekdays',
-    options: [
-      'פסטה ברוטב עגבניות 🍝',
-      'שקשוקה 🍳',
-      'שניצל וצ׳יפס 🍗',
-      'מוקפץ אסייתי 🍜',
-      'מרק עדשים 🍲',
-      'טוסטים וסלט 🥪',
-      'פיצה ביתית 🍕',
-    ],
-  },
-  {
-    id: 'tpl_yes_no',
-    name: '⚡ כן או לא?',
-    mode: 'single',
-    labelStyle: 'numbers',
-    options: ['לגמרי כן! ✅', 'עדיף שלא ❌', 'תנסו שוב 🔄', 'כן, אבל מחר 😉'],
-  },
-  {
-    id: 'tpl_movie',
-    name: '🎬 איזה סרט רואים?',
-    mode: 'single',
-    labelStyle: 'numbers',
-    options: ['קומדיה 😂', 'מתח / אקשן 💥', 'דוקו מעניין 🎥', 'מדע בדיוני 🚀', 'דרמה טובה 🎭', 'אנימציה ✨'],
-  },
-];
-
-export const DEFAULT_OPTIONS_BY_MODE = {
-  single: ['פיצה 🍕', 'סושי 🍣', 'המבורגר 🍔', 'סלט 🥗'],
-  deductive: ['פסטה 🍝', 'שקשוקה 🍳', 'שניצל 🍗', 'מוקפץ 🍜', 'מרק עדשים 🍲'],
-};
+export function getBuiltinTemplates(lang = 'he') {
+  return getDict(lang).templates;
+}
 
 function createId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -204,8 +169,9 @@ function createEmptySession(mode, labelStyle = 'numbers') {
   };
 }
 
-function buildDefaultOptions(mode) {
-  const texts = DEFAULT_OPTIONS_BY_MODE[mode] || DEFAULT_OPTIONS_BY_MODE.single;
+function buildDefaultOptions(mode, lang = 'he') {
+  const dict = getDict(lang);
+  const texts = mode === 'deductive' ? dict.defaultDeductive : dict.defaultSingle;
   const slots = buildNonAdjacentSlots(texts.length, 10);
   return texts.map((text, idx) => ({
     id: createId(`opt_${mode}_${idx}`),
@@ -223,8 +189,10 @@ function detectInitialTheme() {
 }
 
 function createInitialState() {
+  const lang = detectInitialLang();
   return {
-    version: 4,
+    version: 5,
+    lang,
     mode: 'single',
     theme: detectInitialTheme(),
     font: 'fredoka',
@@ -237,12 +205,12 @@ function createInitialState() {
     modes: {
       single: {
         labelStyle: 'numbers',
-        options: buildDefaultOptions('single'),
+        options: buildDefaultOptions('single', lang),
         activeSession: createEmptySession('single', 'numbers'),
       },
       deductive: {
         labelStyle: 'numbers',
-        options: buildDefaultOptions('deductive'),
+        options: buildDefaultOptions('deductive', lang),
         activeSession: createEmptySession('deductive', 'numbers'),
       },
     },
@@ -335,6 +303,7 @@ function loadOrInitState() {
     return createInitialState();
   }
 
+  const lang = saved.lang === 'en' ? 'en' : saved.lang === 'he' ? 'he' : detectInitialLang();
   const mode = saved.mode === 'deductive' ? 'deductive' : 'single';
   const theme = saved.theme === 'dark' ? 'dark' : 'light';
   const font = FONT_PRESETS[saved.font] ? saved.font : 'fredoka';
@@ -354,8 +323,12 @@ function loadOrInitState() {
     : [];
 
   if (saved.modes && typeof saved.modes === 'object') {
+    const singleBucket = sanitizeModeBucket(saved.modes.single, 'single');
+    // In 'single' mode every spin is its own completed round — clear any legacy open picks
+    singleBucket.activeSession = createEmptySession('single', 'numbers');
     return {
-      version: 4,
+      version: 5,
+      lang,
       mode,
       theme,
       font,
@@ -366,7 +339,7 @@ function loadOrInitState() {
       luckyNumber,
       totalSpins,
       modes: {
-        single: sanitizeModeBucket(saved.modes.single, 'single'),
+        single: singleBucket,
         deductive: sanitizeModeBucket(saved.modes.deductive, 'deductive'),
       },
       savedWheels,
@@ -381,7 +354,8 @@ function loadOrInitState() {
   const otherMode = mode === 'single' ? 'deductive' : 'single';
 
   return {
-    version: 4,
+    version: 5,
+    lang,
     mode,
     theme,
     font,
@@ -395,7 +369,7 @@ function loadOrInitState() {
       [mode]: migratedBucket,
       [otherMode]: {
         labelStyle: 'numbers',
-        options: buildDefaultOptions(otherMode),
+        options: buildDefaultOptions(otherMode, lang),
         activeSession: createEmptySession(otherMode, 'numbers'),
       },
     },
@@ -572,6 +546,13 @@ export class SessionStore {
     this.notify();
   }
 
+  setLang(lang) {
+    const next = lang === 'en' ? 'en' : 'he';
+    if (this.state.lang === next) return;
+    this.state.lang = next;
+    this.notify();
+  }
+
   toggleTheme() {
     this.setTheme(this.state.theme === 'dark' ? 'light' : 'dark');
   }
@@ -739,7 +720,7 @@ export class SessionStore {
   loadSampleOptions() {
     const mode = this.state.mode;
     const bucket = this.getModeBucket(mode);
-    bucket.options = buildDefaultOptions(mode);
+    bucket.options = buildDefaultOptions(mode, this.state.lang);
     bucket.activeSession = createEmptySession(mode, bucket.labelStyle);
     this.notify();
   }
@@ -805,6 +786,7 @@ export class SessionStore {
     const luckyHit = evaluateLuckyHit(this.state.luckyNumber, {
       totalSpins: this.state.totalSpins,
       winnerPosition,
+      lang: this.state.lang,
     });
 
     const pick = {
@@ -855,13 +837,38 @@ export class SessionStore {
       };
     }
 
+    // In 'single' (One Winner) mode, every spin is its own complete round -> save directly to history
+    const now = Date.now();
+    const singlePick = { ...pick, step: 1, timestamp: now };
+    const paletteColors = resolveStableNonAdjacentColors(bucket.options, this.state.palette);
+    const optionsSnapshot = bucket.options.map((o, idx) => ({
+      text: o.text,
+      weight: clampWeight(o.weight),
+      colorSlot: o.colorSlot,
+      color: paletteColors[idx],
+    }));
+
+    const historyEntry = {
+      id: createId('sess'),
+      mode: 'single',
+      labelStyle: 'numbers',
+      startedAt: now,
+      endedAt: now,
+      completed: true,
+      optionsSnapshot,
+      picks: [singlePick],
+    };
+
+    this.state.history = [historyEntry, ...this.state.history].slice(0, MAX_HISTORY_SESSIONS);
+    bucket.activeSession = createEmptySession('single', 'numbers');
+
     this.notify();
     return {
-      pick,
+      pick: singlePick,
       remainingCount: bucket.options.length,
       remainingUniqueCount: bucket.options.length,
       remainingForOption: 0,
-      completedSession: false,
+      completedSession: true,
       luckyHit,
     };
   }
@@ -901,7 +908,7 @@ export class SessionStore {
 
   loadSavedOrTemplate(presetId) {
     const custom = this.state.savedWheels.find((w) => w.id === presetId);
-    const tpl = BUILTIN_TEMPLATES.find((t) => t.id === presetId);
+    const tpl = getBuiltinTemplates(this.state.lang).find((t) => t.id === presetId);
     const target = custom || tpl;
     if (!target) return null;
 
