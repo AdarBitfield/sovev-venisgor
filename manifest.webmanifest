@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "סובב ונסגור",
+  "short_name": "סובב ונסגור",
+  "description": "סובב ונסגור — גלגל מזל מעוצב בעברית לבחירת זוכה אחד או עד האחרון, עם פלטות צבעים, גופנים, צלילים והיסטוריית סבבים.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6fb",
+  "theme_color": "#4f46e5",
+  "categories": ["utilities", "lifestyle", "entertainment"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

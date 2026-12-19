@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light" data-font="fredoka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f6fb" id="meta-theme-color" />
+  <meta name="description" content="סובב ונסגור — גלגל מזל מעוצב בעברית לבחירת זוכה אחד או עד האחרון, עם פלטות צבעים, גופנים, צלילים והיסטוריית סבבים." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="סובב ונסגור" />
+  <title>סובב ונסגור</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7" opacity="0.65"></path>
+            <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="app-title">סובב ונסגור</h1>
+          <p class="app-subtitle">כי למי יש כוח להחליט</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-install" class="icon-btn install-btn hidden" type="button" title="התקן כאפליקציה">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <span class="btn-label-desktop">התקן</span>
+        </button>
+
+        <button id="btn-history" class="icon-btn history-trigger" type="button" aria-label="היסטוריית סבבים" title="היסטוריית סבבים">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span class="btn-label-desktop">היסטוריה</span>
+          <span id="history-badge" class="badge hidden">0</span>
+        </button>
+
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="הגדרות עיצוב, גופנים וצבעים" title="הגדרות">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="btn-label-desktop">הגדרות</span>
+        </button>
+
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="הפעל או השתק צלילים" title="צלילים">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button id="btn-theme" class="icon-btn" type="button" aria-label="החלף מצב בהיר או כהה" title="מצב בהיר / כהה">
+          <svg id="icon-theme-dark" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg id="icon-theme-light" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Toggle Switch Bar -->
+    <section class="mode-bar" aria-label="מצב הגרלה">
+      <div class="mode-toggle-pill">
+        <button id="mode-label-single" class="mode-label-btn is-active" type="button">
+          🎯 זוכה אחד
+        </button>
+
+        <button
+          id="mode-toggle-switch"
+          class="toggle-switch"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="החלף בין זוכה אחד לבין עד האחרון"
+        >
+          <span class="toggle-thumb"></span>
+        </button>
+
+        <button id="mode-label-deductive" class="mode-label-btn" type="button">
+          📋 עד האחרון
+        </button>
+      </div>
+      <p id="mode-description" class="mode-description">
+        זוכה אחד, האפשרויות נשארות
+      </p>
+    </section>
+
+    <!-- Main Layout -->
+    <main class="main-grid">
+      <!-- Wheel / Drum Panel -->
+      <section class="card wheel-panel" aria-label="אזור ההגרלה">
+        <!-- Active Session Strip -->
+        <div id="session-strip" class="session-strip hidden">
+          <div class="session-strip-header">
+            <div class="session-status">
+              <span id="session-dot" class="status-dot"></span>
+              <span id="session-status-label" class="session-status-label">סבב פעיל</span>
+              <span id="session-count-pill" class="session-count-pill"></span>
+            </div>
+            <div class="session-strip-actions">
+              <button id="btn-undo-pick" class="text-btn" type="button" title="בטל את הבחירה האחרונה">
+                ↩ בטל
+              </button>
+              <button id="btn-copy-active" class="text-btn" type="button" title="העתק תוצאות סבב">
+                העתק
+              </button>
+              <button id="btn-new-session" class="pill-btn-secondary" type="button">
+                סבב חדש
+              </button>
+            </div>
+          </div>
+          <div id="session-picks-list" class="session-picks-list"></div>
+        </div>
+
+        <!-- Live Suspense Ticker (visible smoothly while spinning) -->
+        <div id="live-ticker" class="live-ticker" aria-live="off">
+          <span id="live-ticker-dot" class="live-ticker-dot"></span>
+          <span id="live-ticker-text" class="live-ticker-text">מוכנים להגרלה</span>
+        </div>
+
+        <!-- Circular Wheel Stage (<= 24 active options) -->
+        <div id="wheel-stage" class="wheel-stage">
+          <div id="wheel-pointer" class="wheel-pointer" aria-hidden="true">
+            <svg viewBox="0 0 40 36" width="38" height="34">
+              <path d="M20 35 L4 6 Q2 2 7 2 L33 2 Q38 2 36 6 Z" fill="#EF4444" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
+              <circle cx="20" cy="10" r="3.2" fill="#FFFFFF" opacity="0.9" />
+            </svg>
+          </div>
+          <canvas id="wheel-canvas" class="wheel-canvas" aria-label="גלגל ההחלטות — הקישו או החליקו לסיבוב"></canvas>
+        </div>
+
+        <!-- 3D Cylindrical Drum Stage (>= 25 active options) -->
+        <div id="drum-stage" class="drum-stage hidden">
+          <div id="drum-pointer" class="drum-pointer" aria-hidden="true">
+            <svg viewBox="0 0 40 36" width="38" height="34">
+              <path d="M20 35 L4 6 Q2 2 7 2 L33 2 Q38 2 36 6 Z" fill="#EF4444" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
+              <circle cx="20" cy="10" r="3.2" fill="#FFFFFF" opacity="0.9" />
+            </svg>
+          </div>
+          <canvas id="drum-canvas" class="drum-canvas" aria-label="תוף ההגרלה — הקישו או החליקו לסיבוב"></canvas>
+        </div>
+
+        <!-- Spin CTA + Validation Hint -->
+        <div class="spin-controls">
+          <button id="btn-spin" class="spin-btn" type="button">
+            <span id="btn-spin-label">סובב!</span>
+          </button>
+          <p id="spin-hint" class="spin-hint" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Options Panel -->
+      <section class="card options-panel" aria-label="ניהול אפשרויות">
+        <!-- Row 1: Saved Wheels / Templates + Share -->
+        <div class="wheels-toolbar">
+          <select id="preset-select" class="preset-select" aria-label="תבניות וגלגלים שמורים">
+            <option value="">תבניות ושמורים...</option>
+          </select>
+          <button id="btn-save-wheel" class="chip-btn" type="button" title="שמור או נהל גלגלים שמורים">
+            💾 שמור
+          </button>
+          <button id="btn-share-wheel" class="chip-btn" type="button" title="שתף את הגלגל בקישור">
+            🔗 שתף
+          </button>
+        </div>
+
+        <!-- Row 2: Title + Compact Action Tools -->
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 id="options-panel-title" class="panel-title">אפשרויות</h2>
+            <span id="options-counter" class="counter-pill">4</span>
+          </div>
+          <div class="panel-tools">
+            <button id="btn-shuffle" class="chip-btn chip-btn-icon" type="button" title="ערבב את סדר האפשרויות" aria-label="ערבב סדר">
+              🔀
+            </button>
+            <button id="btn-bulk-paste" class="chip-btn" type="button" title="הדבקת רשימה מרובה">
+              הדבקה
+            </button>
+            <button id="btn-clear-all" class="chip-btn chip-btn-danger-ghost" type="button" title="נקה את כל הרשימה">
+              נקה
+            </button>
+          </div>
+        </div>
+
+        <!-- Deductive Step Label Style (only visible in "עד האחרון" mode) -->
+        <div id="label-style-bar" class="label-style-bar hidden">
+          <span class="label-style-caption">תיוג:</span>
+          <div class="label-style-pills" role="radiogroup" aria-label="סגנון תיוג סבב">
+            <button type="button" class="mini-pill" data-label-style="numbers">#1</button>
+            <button type="button" class="mini-pill" data-label-style="weekdays">ימי השבוע</button>
+            <button type="button" class="mini-pill" data-label-style="ranks">מקומות</button>
+          </div>
+        </div>
+
+        <!-- Add Option Form -->
+        <form id="add-option-form" class="add-form" autocomplete="off">
+          <input
+            id="option-input"
+            class="text-input"
+            type="text"
+            maxlength="80"
+            placeholder="אפשרות חדשה..."
+            aria-label="אפשרות חדשה"
+          />
+          <button id="btn-add-option" class="add-btn" type="submit">הוסף</button>
+        </form>
+
+        <!-- Active Options List -->
+        <ul id="options-list" class="options-list" aria-label="רשימת אפשרויות"></ul>
+
+        <!-- Eliminated Options in Deductive Mode -->
+        <div id="eliminated-section" class="eliminated-section hidden">
+          <div class="eliminated-header">
+            <span>כבר נבחרו בסבב זה</span>
+            <button id="btn-restore-all" class="text-btn" type="button">התחל סבב חדש</button>
+          </div>
+          <ul id="eliminated-list" class="options-list options-list-eliminated"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Winner Celebration Modal -->
+  <div id="winner-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="winner-heading">
+    <div class="modal-card winner-card" id="winner-card">
+      <div id="winner-step-badge" class="winner-badge">🎉 סגרנו על זה!</div>
+      <h2 id="winner-heading" class="winner-result"></h2>
+      <div id="winner-lucky-banner" class="winner-lucky-banner hidden"></div>
+      <p id="winner-subtext" class="winner-subtext hidden"></p>
+      <div id="winner-summary-box" class="winner-summary-box hidden"></div>
+      <div class="modal-actions">
+        <button id="btn-winner-primary" class="primary-btn" type="button">סובב שוב</button>
+        <button id="btn-winner-undo" class="secondary-btn hidden" type="button">↩ בטל בחירה</button>
+        <button id="btn-winner-copy" class="secondary-btn hidden" type="button">העתק תוצאות</button>
+        <button id="btn-winner-close" class="secondary-btn" type="button">סגור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Fonts + Color Palettes + Weights + Mobile Install Guide) -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 id="settings-heading" class="modal-title">הגדרות</h2>
+        <button id="btn-settings-close" class="icon-btn-sm" type="button" aria-label="סגור הגדרות">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-label">גופן האפליקציה</h3>
+        <div id="font-options-grid" class="font-options-grid"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-label">פלטת צבעים לגלגל</h3>
+        <div id="palette-options-grid" class="palette-options-grid"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-label">אפשרויות מתקדמות</h3>
+        <div class="settings-toggle-row">
+          <div class="settings-toggle-info">
+            <span class="settings-toggle-title">⚖️ משקלים (סיכוי מוגבר)</span>
+            <span class="settings-toggle-desc">פלח גדול יותר וסיכוי כפול לפריטים נבחרים (×2 עד ×5)</span>
+          </div>
+          <button
+            id="toggle-weights"
+            class="toggle-switch toggle-switch-sm"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-label="הפעל או כבה מצב משקלים"
+          >
+            <span class="toggle-thumb"></span>
+          </button>
+        </div>
+
+        <div id="weights-deductive-row" class="settings-toggle-row settings-sub-row hidden">
+          <div class="settings-toggle-info">
+            <span class="settings-toggle-title">בחירה חוזרת ב"עד האחרון"</span>
+            <span class="settings-toggle-desc">כל זכייה מורידה 1 מהמשקל (×3 ← ×2 ← ×1)</span>
+          </div>
+          <button
+            id="toggle-weights-deductive"
+            class="toggle-switch toggle-switch-sm"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-label="הפעל בחירה חוזרת לפי משקל במוד עד האחרון"
+          >
+            <span class="toggle-thumb"></span>
+          </button>
+        </div>
+
+        <div class="settings-toggle-row">
+          <div class="settings-toggle-info">
+            <span class="settings-toggle-title">🍀 מספר המזל שלי</span>
+            <span class="settings-toggle-desc">כל מספר שבא לך (7, 27, 777...) — לרגעי מזל וקריצות</span>
+          </div>
+          <div class="lucky-input-wrap">
+            <input
+              id="lucky-number-input"
+              class="lucky-number-input"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="6"
+              autocomplete="off"
+              placeholder="27"
+              aria-label="מספר המזל שלי"
+            />
+            <button id="btn-lucky-clear" class="icon-btn-xs hidden" type="button" title="נקה מספר מזל" aria-label="נקה מספר מזל">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <details class="install-guide">
+        <summary class="install-guide-summary">📱 איך מתקינים כאפליקציה בטלפון?</summary>
+        <div class="install-guide-body">
+          <p><strong>באייפון (Safari):</strong> לחצו על כפתור השיתוף ⬆️ בתחתית המסך ← בחרו <strong>"הוסף למסך הבית"</strong>.</p>
+          <p><strong>באנדרואיד (Chrome):</strong> לחצו על תפריט ⋮ למעלה ← בחרו <strong>"התקן אפליקציה"</strong> (או על כפתור "התקן" בראש המסך).</p>
+        </div>
+      </details>
+
+      <div class="modal-actions">
+        <button id="btn-settings-done" class="primary-btn" type="button">סיום</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Manage Wheels Modal -->
+  <div id="save-wheel-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-wheel-heading">
+    <div class="modal-card bulk-card">
+      <div class="modal-header">
+        <h2 id="save-wheel-heading" class="modal-title">הגלגלים השמורים שלי</h2>
+        <button id="btn-save-wheel-close" class="icon-btn-sm" type="button" aria-label="סגור">✕</button>
+      </div>
+      <p class="modal-desc">שמרו את הרשימה הנוכחית כדי לחזור אליה בקליק בכל זמן:</p>
+      <form id="save-wheel-form" class="add-form" autocomplete="off">
+        <input
+          id="save-wheel-input"
+          class="text-input"
+          type="text"
+          maxlength="40"
+          placeholder="למשל: ארוחות ערב, משימות בית..."
+          aria-label="שם הגלגל"
+        />
+        <button class="add-btn" type="submit">שמור</button>
+      </form>
+      <div id="saved-wheels-list" class="saved-wheels-list"></div>
+    </div>
+  </div>
+
+  <!-- Multi-line Paste Modal -->
+  <div id="bulk-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bulk-heading">
+    <div class="modal-card bulk-card">
+      <div class="modal-header">
+        <h2 id="bulk-heading" class="modal-title">הדבקה מרובה</h2>
+        <button id="btn-bulk-close" class="icon-btn-sm" type="button" aria-label="סגור">✕</button>
+      </div>
+      <p class="modal-desc">שורה אחת לכל אפשרות:</p>
+      <textarea
+        id="bulk-textarea"
+        class="bulk-textarea"
+        rows="7"
+        placeholder="פסטה&#10;שקשוקה&#10;שניצל&#10;סלט עשיר"
+      ></textarea>
+      <div class="bulk-meta">
+        <span id="bulk-line-count">0 אפשרויות זוהו</span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-bulk-append" class="primary-btn" type="button">הוסף לרשימה</button>
+        <button id="btn-bulk-replace" class="secondary-btn" type="button">החלף את הרשימה</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Slide-over Drawer -->
+  <div id="history-overlay" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="history-drawer" class="history-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="history-heading">
+    <div class="drawer-header">
+      <div>
+        <h2 id="history-heading" class="modal-title">היסטוריית סבבים</h2>
+        <p class="drawer-subtitle">כל סבב נשמר כרצף אחד עד שלוחצים "סבב חדש"</p>
+      </div>
+      <button id="btn-history-close" class="icon-btn-sm" type="button" aria-label="סגור היסטוריה">✕</button>
+    </div>
+
+    <div id="history-content" class="drawer-body"></div>
+
+    <div id="history-footer" class="drawer-footer hidden">
+      <button id="btn-clear-history" class="danger-ghost-btn" type="button">נקה את כל ההיסטוריה</button>
+    </div>
+  </aside>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
